@@ -1,0 +1,5 @@
+{
+  "services": {
+    "set_vote": { "service": "mdi:silverware-fork-knife" }
+  }
+}

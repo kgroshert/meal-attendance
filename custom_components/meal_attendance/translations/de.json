@@ -25,5 +25,65 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "not_allowed": {
+      "message": "Du kannst nur deine eigenen Einträge ändern."
+    },
+    "date_out_of_range": {
+      "message": "Du kannst nur für heute und die nächsten sechs Tage abstimmen."
+    },
+    "unknown_person": {
+      "message": "Diese Person gibt es in Home Assistant nicht."
+    },
+    "save_failed": {
+      "message": "Der Eintrag konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+    },
+    "not_loaded": {
+      "message": "Meal Attendance ist nicht eingerichtet oder läuft nicht."
+    }
+  },
+  "services": {
+    "set_vote": {
+      "name": "Eintrag setzen",
+      "description": "Setzt oder löscht den Eintrag einer Person für eine Mahlzeit.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Heute oder einer der nächsten sechs Tage."
+        },
+        "meal": {
+          "name": "Mahlzeit",
+          "description": "Die Mahlzeit, für die abgestimmt wird."
+        },
+        "person": {
+          "name": "Person",
+          "description": "Die Person, zu der der Eintrag gehört."
+        },
+        "vote": {
+          "name": "Antwort",
+          "description": "Die neue Antwort."
+        }
+      }
+    }
+  },
+  "selector": {
+    "meal": {
+      "options": {
+        "breakfast": "Frühstück",
+        "lunch": "Mittagessen",
+        "dinner": "Abendessen"
+      }
+    },
+    "vote": {
+      "options": {
+        "y": "Ja",
+        "p": "Ja, +1",
+        "d": "Früher/später",
+        "n": "Nein",
+        "m": "Vielleicht",
+        "unknown": "Keine Antwort"
+      }
+    }
   }
 }

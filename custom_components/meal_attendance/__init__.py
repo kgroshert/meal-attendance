@@ -1,8 +1,21 @@
 """Meal Attendance: who eats at home, and when."""
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
+from .announcer import Announcer
+from .const import DOMAIN
 from .manager import MealAttendanceConfigEntry, MealAttendanceManager
+from .services import async_setup_services
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up what doesn't depend on the config entry."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(
@@ -11,6 +24,7 @@ async def async_setup_entry(
     """Set up from a config entry."""
     manager = MealAttendanceManager(hass, entry)
     await manager.async_load()
+    entry.async_on_unload(Announcer(hass, manager).flush)
     entry.runtime_data = manager
     return True
 
