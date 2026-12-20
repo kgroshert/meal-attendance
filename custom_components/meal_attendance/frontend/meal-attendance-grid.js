@@ -1,1 +1,322 @@
-// The display follows
+/** Meal Attendance card: one row per meal, one column per person. */
+
+import { dayLabel, languageOf, t, weekday } from './i18n.js';
+import {
+  DEFAULT_MEALS,
+  Feed,
+  MEALS,
+  MEAL_MODES,
+  UNKNOWN,
+  VoteQueue,
+  checkCycle,
+  columnNames,
+  nextVote,
+  resolveCycle,
+  resolveMeals,
+  rowsForDay,
+} from './logic.js';
+
+const CARD_TYPE = 'meal-attendance-grid';
+
+const STYLE = `
+  ha-card { padding: 12px 8px; }
+  .grid { display: grid; row-gap: 4px; }
+  .name { font-weight: bold; text-align: center; font-size: 0.85em; padding: 2px 1px 8px; border-bottom: 1px solid var(--divider-color); overflow: hidden; text-overflow: ellipsis; }
+  .cell { padding: 2px 1px; display: flex; align-items: center; justify-content: center; }
+  .label { font-size: 0.85em; line-height: 1.2; padding: 2px 4px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; border-bottom: 1px solid rgba(150, 150, 150, 0.1); }
+  .weekend { background-color: rgba(150, 150, 150, 0.05); }
+  .day { font-weight: bold; white-space: nowrap; }
+  .meal { color: var(--secondary-text-color); }
+  .extra .meal { opacity: 0.6; }
+  button { font: inherit; color: inherit; border: none; background: none; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  button.day { padding: 6px 6px 6px 4px; margin: -6px 0 -6px -4px; border-radius: 4px; }
+  .sign { color: var(--secondary-text-color); font-weight: normal; padding-left: 3px; }
+  .vote { border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
+  .vote:active { background: var(--primary-color); }
+  .vote:disabled { opacity: 0.5; cursor: not-allowed; background: var(--secondary-background-color); }
+  .message { color: var(--secondary-text-color); padding: 8px 4px 0; }
+`;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+class MealAttendanceGrid extends HTMLElement {
+  constructor() {
+    super();
+    this._data = undefined; // Last data from the integration
+    this._available = undefined; // Unknown until the first answer
+    this._open = new Set(); // Days opened on this device
+    this._votes = new Map(); // Cell key -> button
+    this._queue = new VoteQueue(
+      (key, vote) => this._send(key, vote),
+      () => this._update(),
+      // Home Assistant has already shown the message
+      () => {},
+    );
+    const root = this.attachShadow({ mode: 'open' });
+    this._card = document.createElement('ha-card');
+    root.append(element('style', '', STYLE), this._card);
+  }
+
+  static getStubConfig() {
+    return { meals: { ...DEFAULT_MEALS } };
+  }
+
+  static getConfigForm() {
+    const language = document.querySelector('home-assistant')?.hass?.language;
+    const options = MEAL_MODES.map((value) => ({ value, label: t(language, value) }));
+    return {
+      schema: [
+        {
+          name: 'meals',
+          type: 'expandable',
+          expanded: true,
+          schema: MEALS.map((meal) => ({
+            name: meal,
+            required: true,
+            selector: { select: { mode: 'dropdown', options } },
+          })),
+        },
+        { name: 'cycle', selector: { text: {} } },
+      ],
+      assertConfig: (config) => {
+        resolveMeals(config.meals);
+        checkCycle(config.cycle);
+      },
+      computeLabel: (schema) => t(language, schema.name),
+      computeHelper: (schema) =>
+        schema.name === 'cycle' ? t(language, 'cycle_help') : undefined,
+    };
+  }
+
+  setConfig(config) {
+    this._meals = resolveMeals(config.meals);
+    checkCycle(config.cycle);
+    this._cycle = config.cycle;
+    this._update();
+  }
+
+  set hass(hass) {
+    const before = this._hass;
+    this._hass = hass;
+    if (before?.connection !== hass.connection) this._connect();
+    if (before?.language !== hass.language) this._update();
+  }
+
+  connectedCallback() {
+    this._connect();
+  }
+
+  disconnectedCallback() {
+    this._feed?.stop();
+    this._feed = undefined;
+  }
+
+  getCardSize() {
+    return 10;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  _connect() {
+    if (!this._hass || !this.isConnected) return;
+    this._feed?.stop();
+    this._feed = new Feed(this._hass.connection, (data) => {
+      this._available = data !== null;
+      if (data) {
+        this._data = data;
+        for (const day of this._open) if (!data.dates.includes(day)) this._open.delete(day);
+      }
+      this._update();
+    });
+    this._feed.start();
+  }
+
+  /** Return a day's votes, including those still being sent. */
+  _dayVotes(date) {
+    const votes = {};
+    for (const meal of MEALS) {
+      votes[meal] = {};
+      for (const { id } of this._data.people) {
+        const saved = this._data.votes[date]?.[meal]?.[id] ?? UNKNOWN;
+        votes[meal][id] = this._queue.shown(`${date}|${meal}|${id}`, saved);
+      }
+    }
+    return votes;
+  }
+
+  _send(key, vote) {
+    const [date, meal, person] = key.split('|');
+    return this._hass.callService('meal_attendance', 'set_vote', {
+      date,
+      meal,
+      person,
+      vote,
+    });
+  }
+
+  _tap(date, meal, person) {
+    const current = this._dayVotes(date)[meal][person];
+    const codes = this._data.vote_types.map((type) => type.code);
+    const cycle = resolveCycle(this._cycle, this._data.default_cycles[meal], codes);
+    this._queue.set(`${date}|${meal}|${person}`, nextVote(current, cycle));
+  }
+
+  /** Redraw what changed. Buttons stay in place so that no tap is lost. */
+  _update() {
+    if (!this._hass || !this._meals || this._available === undefined) return;
+    const { language } = this._hass;
+
+    if (this._data) {
+      const days = this._data.dates.map((date) => {
+        const votes = this._dayVotes(date);
+        const open = this._open.has(date);
+        return { date, votes, open, ...rowsForDay(date, this._meals, votes, open) };
+      });
+      const layout = JSON.stringify([
+        languageOf(language),
+        this._data.people,
+        days.map(({ date, rows, open, canExpand }) => [date, rows, open, canExpand]),
+      ]);
+      if (layout !== this._layout) {
+        this._layout = layout;
+        this._build(days);
+      }
+      this._fill(days);
+    }
+
+    let message;
+    if (!this._available) message = t(language, 'unavailable');
+    else if (!this._data.people.length) message = t(language, 'no_people');
+    if (message !== this._message?.textContent) {
+      this._message?.remove();
+      this._message = undefined;
+      if (message) {
+        this._message = element('div', 'message', message);
+        this._message.setAttribute('role', 'status');
+        this._card.append(this._message);
+      }
+    }
+  }
+
+  /** Create all rows. Names are set as text, never as HTML. */
+  _build(days) {
+    const { people } = this._data;
+    const { language } = this._hass;
+    const focused = this.shadowRoot.activeElement?.dataset.key;
+    const grid = element('div', 'grid');
+    grid.style.gridTemplateColumns = `minmax(70px, auto) repeat(${people.length}, minmax(0, 1fr))`;
+    this._votes.clear();
+
+    if (people.length) {
+      grid.append(element('div', 'name'));
+      columnNames(people).forEach((name, index) => {
+        const header = element('div', 'name', name);
+        header.title = people[index].name;
+        grid.append(header);
+      });
+      for (const day of days) this._buildDay(grid, day, people, language);
+    }
+
+    this._grid?.remove();
+    this._grid = grid;
+    this._card.prepend(grid);
+    if (focused) {
+      [...grid.querySelectorAll('button')]
+        .find((button) => button.dataset.key === focused)
+        ?.focus();
+    }
+  }
+
+  _buildDay(grid, { date, rows, open, canExpand }, people, language) {
+    const dayNumber = new Date(`${date}T00:00:00Z`).getUTCDay();
+    const weekend = dayNumber === 0 || dayNumber === 6 ? ' weekend' : '';
+    // With only "auto" meals a day can have no row, but it still needs its date
+    const shown = rows.length ? rows : [{ meal: null }];
+
+    shown.forEach(({ meal, extra }, index) => {
+      const label = element('div', `label${weekend}${extra ? ' extra' : ''}`);
+      if (index === 0) label.append(this._buildDate(date, open, canExpand, language));
+      if (meal) label.append(element('span', 'meal', t(language, meal)));
+      grid.append(label);
+
+      for (const person of people) {
+        const cell = element('div', `cell${weekend}`);
+        if (meal) {
+          const button = element('button', 'vote');
+          button.type = 'button';
+          button.dataset.key = `${date}|${meal}|${person.id}`;
+          button.append(document.createElement('ha-icon'));
+          button.addEventListener('click', () => this._tap(date, meal, person.id));
+          this._votes.set(button.dataset.key, button);
+          cell.append(button);
+        }
+        grid.append(cell);
+      }
+    });
+  }
+
+  _buildDate(date, open, canExpand, language) {
+    const label = dayLabel(language, date);
+    if (!canExpand) return element('span', 'day', label);
+    const button = element('button', 'day', label);
+    button.type = 'button';
+    button.dataset.key = date;
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute(
+      'aria-label',
+      t(language, open ? 'less' : 'more', { day: weekday(language, date) }),
+    );
+    button.append(element('span', 'sign', open ? '−' : '+'));
+    button.addEventListener('click', () => {
+      if (!this._open.delete(date)) this._open.add(date);
+      this._update();
+    });
+    return button;
+  }
+
+  /** Show the votes on the existing buttons. */
+  _fill(days) {
+    const { language } = this._hass;
+    const types = new Map(this._data.vote_types.map((type) => [type.code, type]));
+    for (const { date, rows, votes } of days) {
+      for (const { meal } of rows) {
+        for (const person of this._data.people) {
+          const button = this._votes.get(`${date}|${meal}|${person.id}`);
+          const type = types.get(votes[meal][person.id]);
+          button.disabled = !this._available || !person.editable;
+          button.style.color = type?.color ?? '';
+          button.firstChild.setAttribute('icon', type?.icon ?? 'mdi:circle-outline');
+          button.setAttribute(
+            'aria-label',
+            t(language, 'cell', {
+              person: person.name,
+              meal: t(language, meal),
+              day: weekday(language, date),
+              vote: type ? type.labels[languageOf(language)] : t(language, 'unknown'),
+            }),
+          );
+        }
+      }
+    }
+  }
+}
+
+if (!customElements.get(CARD_TYPE)) {
+  customElements.define(CARD_TYPE, MealAttendanceGrid);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: CARD_TYPE,
+    name: 'Meal Attendance',
+    description: 'Everyone votes whether they join breakfast, lunch and dinner.',
+    preview: true,
+    documentationURL: 'https://github.com/kgroshert/meal-attendance',
+  });
+}

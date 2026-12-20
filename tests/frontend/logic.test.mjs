@@ -4,8 +4,10 @@ import { test } from 'node:test';
 import { TEXTS, t } from '../../custom_components/meal_attendance/frontend/i18n.js';
 import {
   VoteQueue,
+  checkCycle,
   columnNames,
   nextVote,
+  resolveCycle,
   resolveMeals,
   rowsForDay,
 } from '../../custom_components/meal_attendance/frontend/logic.js';
@@ -179,4 +181,17 @@ test('language falls back to English', () => {
     t('en', 'cell', { person: 'Anna', meal: 'Dinner', day: 'Friday', vote: 'Yes' }),
     'Anna, Dinner, Friday: Yes',
   );
+});
+
+test('cycle setting', () => {
+  const codes = ['y', 'p', 'd', 'n', 'm'];
+  assert.equal(resolveCycle(undefined, 'ypnm', codes), 'ypnm');
+  assert.equal(resolveCycle('', 'ypnm', codes), 'ypnm');
+  assert.equal(resolveCycle('yn', 'ypnm', codes), 'yn');
+  assert.equal(resolveCycle('yxn', 'ypnm', codes), 'yn');
+  assert.equal(resolveCycle('x', 'ypnm', codes), 'ypnm');
+  assert.throws(() => checkCycle('yny'), /once/);
+  assert.throws(() => checkCycle(5), /cycle/);
+  checkCycle(undefined);
+  checkCycle('yn');
 });

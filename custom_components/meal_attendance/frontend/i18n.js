@@ -11,7 +11,6 @@ export const TEXTS = {
     less: '{day}: show fewer meals',
     unavailable: "Meal Attendance isn't available right now. Reconnecting…",
     no_people: 'No people found. Add them in Home Assistant under Settings > People.',
-    failed: 'Your vote could not be saved.',
     meals: 'Which meals to show',
     cycle: 'Order of votes when tapping',
     cycle_help:
@@ -31,7 +30,6 @@ export const TEXTS = {
     unavailable: 'Essensplaner gerade nicht verfügbar. Verbinde neu…',
     no_people:
       'Keine Personen gefunden. Lege sie in Home Assistant unter Einstellungen > Personen an.',
-    failed: 'Dein Eintrag konnte nicht gespeichert werden.',
     meals: 'Welche Mahlzeiten gezeigt werden',
     cycle: 'Reihenfolge der Antworten beim Tippen',
     cycle_help:

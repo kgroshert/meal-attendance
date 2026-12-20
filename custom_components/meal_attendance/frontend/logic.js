@@ -48,6 +48,20 @@ export function rowsForDay(date, settings, dayVotes, expanded) {
   return { rows, canExpand };
 }
 
+/** Refuse a cycle setting that can't work. */
+export function checkCycle(cycle) {
+  if (cycle === undefined || cycle === null) return;
+  if (typeof cycle !== 'string') throw new Error('"cycle" must be text like "ypnm".');
+  if (new Set(cycle).size !== cycle.length) {
+    throw new Error('"cycle" may contain each vote only once.');
+  }
+}
+
+/** Return the order of votes: the setting without unknown votes, or the default. */
+export function resolveCycle(cycle, defaultCycle, codes) {
+  return [...(cycle ?? '')].filter((code) => codes.includes(code)).join('') || defaultCycle;
+}
+
 /** Return the vote that follows when tapping. After the last one it is cleared. */
 export function nextVote(current, cycle) {
   if (current === UNKNOWN) return cycle[0];
