@@ -1,6 +1,7 @@
 """Votes: the only place that reads and writes them."""
 
 import asyncio
+import logging
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_KEEP_DAYS, DEFAULT_OPTIONS, DOMAIN, UNKNOWN, VOTES, WINDOW_DAYS
 
 STORAGE_VERSION = 1
+
+_LOGGER = logging.getLogger(__name__)
 
 # {"2026-12-20": {"dinner": {"person.anna": {"vote": "y"}}}}
 type Votes = dict[str, dict[str, dict[str, dict[str, Any]]]]
@@ -58,6 +61,9 @@ class MealAttendanceManager:
         self.entry = entry
         self.people: list[Person] = []
         self._votes: Votes = {}
+        self._day = self.today
+        # Only one, so that votes set while stopping end up in a single write
+        self._store: Store[dict[str, Votes]] = Store(hass, STORAGE_VERSION, DOMAIN)
         self._lock = asyncio.Lock()
         self._listeners: list[Callable[[], None]] = []
         self._vote_listeners: list[VoteListener] = []
@@ -67,7 +73,10 @@ class MealAttendanceManager:
     async def async_load(self) -> None:
         """Load the votes and follow people and midnight."""
         self._votes = await self._async_read()
-        await self._async_clean_up()
+        try:
+            await self._async_clean_up()
+        except HomeAssistantError:
+            _LOGGER.warning("Old votes could not be deleted. Trying again tomorrow")
         self.people = self._read_people()
         people = async_track_state_change_filtered(
             self.hass,
@@ -76,8 +85,10 @@ class MealAttendanceManager:
         )
         self._unsubscribe = [
             people.async_remove,
+            # Hourly, because some countries change their clocks at midnight and
+            # then have a day without 00:00
             async_track_time_change(
-                self.hass, self._async_handle_midnight, hour=0, minute=0, second=0
+                self.hass, self._async_handle_hour, minute=0, second=0
             ),
         ]
 
@@ -163,16 +174,13 @@ class MealAttendanceManager:
         for listener in list(self._listeners):
             listener()
 
-    def _store(self) -> Store[dict[str, Votes]]:
-        return Store(self.hass, STORAGE_VERSION, DOMAIN)
-
     async def _async_read(self) -> Votes:
-        data = await self._store().async_load()
+        data = await self._store.async_load()
         return data["votes"] if data else {}
 
     async def _async_save(self, votes: Votes) -> None:
         """Save, and only then use the new votes."""
-        await self._store().async_save({"votes": votes})
+        await self._store.async_save({"votes": votes})
         # Home Assistant only logs a failed write, so read the file back. While
         # stopping it writes later, so there is nothing to compare yet.
         if (
@@ -194,7 +202,10 @@ class MealAttendanceManager:
         if votes != self._votes:
             await self._async_save(votes)
 
-    async def _async_handle_midnight(self, _now: datetime) -> None:
+    async def _async_handle_hour(self, _now: datetime) -> None:
+        if self._day == self.today:
+            return
+        self._day = self.today
         try:
             async with self._lock:
                 await self._async_clean_up()

@@ -411,7 +411,7 @@ Create an admin, plus two non-admin test users `member` (linked to person Anna) 
 
 **Files:** Create `README.md`, `CHANGELOG.md`, `brand/icon.png` (256 × 256, transparent), `.github/workflows/validate.yml`, issue templates from the old repo.
 
-- [ ] **Step 1: Write the workflow.** On push, pull request, release and weekly: HACS validation (`category: integration`), hassfest (`home-assistant/actions/hassfest@master`), the Python tests and the Node tests. On release also fail if the tag isn't `v` plus the manifest version.
+- [ ] **Step 1: Write the workflow.** On push, pull request, release and weekly: Marketplace validation (`category: integration`), hassfest (`home-assistant/actions/hassfest@master`), the Python tests and the Node tests. On release also fail if the tag isn't `v` plus the manifest version.
 - [ ] **Step 2: Write the README:** purpose, screenshot with made-up names, installation, card settings, integration settings including the tablet user, action, event with the notification example, and sensors. Add a section on moving from the old card, taken from "Switching over" in the spec.
 - [ ] **Step 3:** Run all tests. Expected: PASS. **Commit** "Add documentation and checks"
 - [ ] **Step 4: Ask the user,** then create the public GitHub repo with description and topics, and push. Expected: all four checks green.

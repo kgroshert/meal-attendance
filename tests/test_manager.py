@@ -5,9 +5,13 @@ from datetime import date, timedelta
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.core import CoreState
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
-from pytest_homeassistant.common import async_fire_time_changed
+from homeassistant.util.file import WriteError
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from .conftest import DOMAIN, set_person
 
@@ -181,3 +185,65 @@ async def test_person_leaving_home_does_not_notify(hass, setup_entry):
     set_person(hass, "anna", "Anna", state="not_home")
     await hass.async_block_till_done()
     changed.assert_not_called()
+
+
+async def test_failed_cleanup_does_not_stop_the_setup(hass, setup_entry, hass_storage):
+    hass_storage[DOMAIN] = stored("2026-11-01", "2026-12-21")
+    with patch.object(Store, "_async_write_data", side_effect=WriteError("disk full")):
+        entry = await setup_entry()
+    assert entry.state is ConfigEntryState.LOADED
+    manager = entry.runtime_data
+    assert manager.votes_for(date(2026, 12, 21), "dinner") == {"person.anna": "y"}
+
+
+async def test_vote_works_again_after_a_failed_write(hass, setup_entry, hass_storage):
+    manager = (await setup_entry()).runtime_data
+    with (
+        patch.object(Store, "_async_write_data", side_effect=WriteError("disk full")),
+        pytest.raises(HomeAssistantError),
+    ):
+        await manager.async_set_vote(TODAY, "dinner", "person.anna", "y", None)
+    assert manager.get_vote(TODAY, "dinner", "person.anna") == "unknown"
+    await manager.async_set_vote(TODAY, "dinner", "person.anna", "n", None)
+    assert votes_on_disk(hass_storage)["2026-12-20"]["dinner"] == {
+        "person.anna": {"vote": "n"}
+    }
+
+
+async def test_votes_while_stopping_are_written_once(hass, setup_entry, hass_storage):
+    manager = (await setup_entry()).runtime_data
+    hass.set_state(CoreState.stopping)
+    await manager.async_set_vote(TODAY, "dinner", "person.anna", "y", None)
+    await manager.async_set_vote(TODAY, "dinner", "person.ben", "n", None)
+    write = Store._async_write_data
+    with patch.object(Store, "_async_write_data", autospec=True) as spy:
+        spy.side_effect = write
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await hass.async_block_till_done()
+    written = [call.args[0].key for call in spy.call_args_list]
+    assert written.count(DOMAIN) == 1
+    assert set(votes_on_disk(hass_storage)["2026-12-20"]["dinner"]) == {
+        "person.anna",
+        "person.ben",
+    }
+    hass.set_state(CoreState.running)
+
+
+async def test_new_day_where_midnight_does_not_exist(hass, setup_entry, freezer):
+    """In Chile, clocks go from 23:59:59 straight to 01:00 on 2026-09-06."""
+    await hass.config.async_set_time_zone("America/Santiago")
+    freezer.move_to("2026-09-05 22:30:00-04:00")
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    changed = Mock()
+    entry.runtime_data.async_add_listener(changed)
+    freezer.move_to("2026-09-05 23:00:01-04:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    changed.assert_not_called()
+    freezer.move_to("2026-09-06 01:00:01-03:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    changed.assert_called_once_with()
+    assert entry.runtime_data.today == date(2026, 9, 6)

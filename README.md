@@ -65,6 +65,8 @@ You find these under **Settings > Devices & services > Meal Attendance**, behind
 
 A shared tablet needs its own Home Assistant user for this, without administrator rights and not linked to a person. Automations may always change every vote.
 
+Removing the integration keeps the stored votes, so they are still there if you install it again.
+
 ## Notifications
 
 Five seconds after the last tap on a vote, Home Assistant fires the event `meal_vote_changed`:
