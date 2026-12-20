@@ -1,0 +1,29 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Meal Attendance einrichten",
+        "description": "Alle im Haushalt können für die Mahlzeiten der nächsten sieben Tage abstimmen. Hier gibt es nichts einzustellen."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Meal Attendance ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen für Meal Attendance",
+        "data": {
+          "keep_days": "Vergangene Einträge aufbewahren (Tage)",
+          "restrict_editing": "Benutzer dürfen nur eigene Einträge ändern",
+          "exempt_users": "Benutzer, die für alle abstimmen dürfen"
+        },
+        "data_description": {
+          "keep_days": "Ältere Einträge werden gelöscht. Wenn du die Zahl verringerst, geschieht das sofort.",
+          "exempt_users": "Zum Beispiel der Benutzer eines gemeinsamen Wandtablets. Nur von Bedeutung, wenn Benutzer nur eigene Einträge ändern dürfen."
+        }
+      }
+    }
+  }
+}

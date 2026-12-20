@@ -1,0 +1,29 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Meal Attendance",
+        "description": "Everyone in your household can vote for the meals of the next seven days. There is nothing to configure here."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Meal Attendance is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Meal Attendance settings",
+        "data": {
+          "keep_days": "Keep past votes for (days)",
+          "restrict_editing": "Users may only change their own votes",
+          "exempt_users": "Users who may vote for everyone"
+        },
+        "data_description": {
+          "keep_days": "Older votes are deleted. Lowering this number deletes them right away.",
+          "exempt_users": "For example the user of a shared wall tablet. Only matters if users may only change their own votes."
+        }
+      }
+    }
+  }
+}
