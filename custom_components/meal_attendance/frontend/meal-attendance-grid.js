@@ -29,8 +29,11 @@ const STYLE = `
   ha-card { padding: 12px 8px; }
   .grid { display: grid; row-gap: 4px; }
   .name { font-weight: bold; text-align: center; font-size: 0.85em; padding: 2px 1px 8px; border-bottom: 1px solid var(--divider-color); overflow: hidden; text-overflow: ellipsis; }
-  .cell { padding: 2px 1px; display: flex; align-items: center; justify-content: center; }
+  .cell { position: relative; padding: 2px 1px; display: flex; align-items: center; justify-content: center; }
   .label { font-size: 0.85em; line-height: 1.2; padding: 2px 4px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; border-bottom: 1px solid rgba(150, 150, 150, 0.1); }
+  .name.divided { border-left: 1px solid var(--divider-color); }
+  /* Reaches over the gap between the rows, so that the line has no breaks */
+  .cell.divided::before { content: ''; position: absolute; left: 0; top: -4px; bottom: 0; width: 1px; background: var(--divider-color); pointer-events: none; }
   .weekend { background-color: rgba(150, 150, 150, 0.05); }
   .day { font-weight: bold; white-space: nowrap; }
   .meal { color: var(--secondary-text-color); }
@@ -233,7 +236,7 @@ class MealAttendanceGrid extends HTMLElement {
     if (people.length) {
       grid.append(element('div', 'name'));
       columnNames(people).forEach((name, index) => {
-        const header = element('div', 'name', name);
+        const header = element('div', `name${index ? ' divided' : ''}`, name);
         header.title = people[index].name;
         grid.append(header);
       });
@@ -268,8 +271,9 @@ class MealAttendanceGrid extends HTMLElement {
       else if (meals.length) label.append(element('span', 'meal', t(language, meals[0])));
       grid.append(label);
 
-      for (const person of people) {
-        const cell = element('div', `cell${weekend}${pair ? ' pair' : ''}`);
+      people.forEach((person, column) => {
+        const divided = column ? ' divided' : '';
+        const cell = element('div', `cell${weekend}${pair ? ' pair' : ''}${divided}`);
         for (const meal of meals) {
           const button = element('button', 'vote');
           button.type = 'button';
@@ -280,7 +284,7 @@ class MealAttendanceGrid extends HTMLElement {
           cell.append(button);
         }
         grid.append(cell);
-      }
+      });
     });
   }
 
