@@ -103,3 +103,76 @@ export class VoteQueue {
     this._onChange();
   }
 }
+
+/**
+ * Keep the card connected to the integration.
+ *
+ * Home Assistant's own resubscribing gives up if the integration isn't loaded
+ * yet when the connection is back, so this class does it.
+ */
+export class Feed {
+  constructor(connection, onData, retryMs = 5000) {
+    this._connection = connection;
+    this._onData = onData;
+    this._retryMs = retryMs;
+    this._attempt = 0; // Answers to earlier attempts are ignored
+  }
+
+  start() {
+    this._connection.addEventListener('ready', this._subscribe);
+    this._connection.addEventListener('disconnected', this._handleDisconnect);
+    this._subscribe();
+  }
+
+  stop() {
+    this._connection.removeEventListener('ready', this._subscribe);
+    this._connection.removeEventListener('disconnected', this._handleDisconnect);
+    const unsubscribe = this._unsubscribe;
+    this._reset();
+    unsubscribe?.().catch(() => {});
+  }
+
+  /** Forget the current attempt and return the number of the next one. */
+  _reset() {
+    clearTimeout(this._timer);
+    this._unsubscribe = undefined;
+    this._attempt += 1;
+    return this._attempt;
+  }
+
+  // After a reconnect the old subscription no longer exists, and its number may
+  // already belong to another one. So it must not be unsubscribed.
+  _subscribe = async () => {
+    const attempt = this._reset();
+    let unsubscribe;
+    try {
+      unsubscribe = await this._connection.subscribeMessage(
+        (data) => {
+          if (attempt !== this._attempt) return;
+          if (data.unavailable) this._retry();
+          else this._onData(data);
+        },
+        { type: 'meal_attendance/subscribe' },
+        { resubscribe: false },
+      );
+    } catch {
+      if (attempt === this._attempt) this._retry();
+      return;
+    }
+    if (attempt === this._attempt) this._unsubscribe = unsubscribe;
+    else unsubscribe().catch(() => {});
+  };
+
+  _retry() {
+    const unsubscribe = this._unsubscribe;
+    this._reset();
+    unsubscribe?.().catch(() => {});
+    this._onData(null);
+    this._timer = setTimeout(this._subscribe, this._retryMs);
+  }
+
+  _handleDisconnect = () => {
+    this._reset();
+    this._onData(null);
+  };
+}
