@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.3 (2026-12-20)
 
 - New votes: yes, no, maybe, plus one, eat later, eat early and in a hurry. Tapping goes through them in this order, for every meal.
 - **Breaking:** the vote `d` (early/late) is gone. Cells with it show no answer, so please vote again. Automations and `cycle` settings that use `d` need `l` (eat later) or `e` (eat early). The sensor attribute `delayed` is replaced by `eat_later` and `eat_early`.
