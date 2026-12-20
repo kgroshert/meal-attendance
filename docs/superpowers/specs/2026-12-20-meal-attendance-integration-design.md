@@ -196,9 +196,9 @@ The integration serves the card file and loads it into the frontend, with the ve
 ## Repository and releases
 
 - New public repo `kgroshert/meal-attendance` **(proposal)**, because the Marketplace treats integrations and cards as different categories. MIT license as before.
-- Layout: `custom_components/meal_attendance/` with the card in `frontend/` and an icon in `brand/`, which HACS validation requires.
+- Layout: `custom_components/meal_attendance/` with the card in `frontend/` and an icon in `brand/`, which Marketplace validation requires.
 - One version number in `manifest.json`. The card takes its version from there.
-- Same branch model as today: feature branch, pull request, release. GitHub runs the HACS check, Home Assistant's own validation (hassfest) and the tests.
+- Same branch model as today: feature branch, pull request, release. GitHub runs the Marketplace check, Home Assistant's own validation (hassfest) and the tests.
 - An integration can't run twice side by side like the `-dev` card. Testing uses a local Home Assistant in Docker with three test users (admin, member, tablet), then a pre-release at home if wanted.
 
 ## Tests

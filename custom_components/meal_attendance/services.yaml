@@ -1,0 +1,37 @@
+set_vote:
+  fields:
+    date:
+      required: true
+      example: "2026-12-24"
+      selector:
+        date:
+    meal:
+      required: true
+      example: dinner
+      selector:
+        select:
+          translation_key: meal
+          options:
+            - breakfast
+            - lunch
+            - dinner
+    person:
+      required: true
+      example: person.anna
+      selector:
+        entity:
+          filter:
+            domain: person
+    vote:
+      required: true
+      example: "y"
+      selector:
+        select:
+          translation_key: vote
+          options:
+            - "y"
+            - "p"
+            - "d"
+            - "n"
+            - "m"
+            - "unknown"

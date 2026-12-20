@@ -1,0 +1,111 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Meal Attendance",
+        "description": "Everyone in your household can vote for the meals of the next seven days. There is nothing to configure here."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Meal Attendance is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Meal Attendance settings",
+        "data": {
+          "keep_days": "Keep past votes for (days)",
+          "restrict_editing": "Users may only change their own votes",
+          "exempt_users": "Users who may vote for everyone"
+        },
+        "data_description": {
+          "keep_days": "Older votes are deleted. Lowering this number deletes them right away.",
+          "exempt_users": "For example the user of a shared wall tablet. Only matters if users may only change their own votes."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_allowed": {
+      "message": "You can only change your own votes."
+    },
+    "date_out_of_range": {
+      "message": "You can only vote for today and the next six days."
+    },
+    "unknown_person": {
+      "message": "This person does not exist in Home Assistant."
+    },
+    "save_failed": {
+      "message": "The vote could not be saved. Please try again."
+    },
+    "not_loaded": {
+      "message": "Meal Attendance is not set up or not running."
+    }
+  },
+  "services": {
+    "set_vote": {
+      "name": "Set vote",
+      "description": "Sets or clears the vote of one person for one meal.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Today or one of the next six days."
+        },
+        "meal": {
+          "name": "Meal",
+          "description": "The meal to vote for."
+        },
+        "person": {
+          "name": "Person",
+          "description": "The person the vote belongs to."
+        },
+        "vote": {
+          "name": "Vote",
+          "description": "The new vote."
+        }
+      }
+    }
+  },
+  "selector": {
+    "meal": {
+      "options": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      }
+    },
+    "vote": {
+      "options": {
+        "y": "Yes",
+        "p": "Yes, plus one",
+        "d": "Early/late",
+        "n": "No",
+        "m": "Maybe",
+        "unknown": "No answer"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "breakfast_today": {
+        "name": "Breakfast today"
+      },
+      "breakfast_tomorrow": {
+        "name": "Breakfast tomorrow"
+      },
+      "lunch_today": {
+        "name": "Lunch today"
+      },
+      "lunch_tomorrow": {
+        "name": "Lunch tomorrow"
+      },
+      "dinner_today": {
+        "name": "Dinner today"
+      },
+      "dinner_tomorrow": {
+        "name": "Dinner tomorrow"
+      }
+    }
+  }
+}

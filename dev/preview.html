@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Meal Attendance card preview</title>
+<!-- Shows the card with made-up data, without Home Assistant:
+     python3 -m http.server 8765 --bind 127.0.0.1, then open /dev/preview.html -->
+<style>
+  body { font-family: sans-serif; margin: 12px; }
+  body.dark { background: #111; color: #e1e1e1; --divider-color: #444; --secondary-background-color: #282828; --secondary-text-color: #9b9b9b; --card: #1c1c1c; }
+  body:not(.dark) { --divider-color: #ddd; --secondary-background-color: #eee; --secondary-text-color: #727272; --card: #fff; background: #fafafa; }
+  ha-card { display: block; background: var(--card); border: 1px solid var(--divider-color); border-radius: 12px; }
+  #frame { width: 420px; } #frame.narrow { width: 320px; }
+  label { margin-right: 12px; } fieldset { border: none; padding: 0 0 12px; }
+</style>
+<fieldset id="switches"></fieldset>
+<div id="frame"></div>
+<pre id="log"></pre>
+<script type="module">
+  const GLYPHS = { 'check-circle': '✔', 'account-multiple': '👥', 'clock-outline': '◷', 'close-circle': '✖', 'help-circle': '?', 'circle-outline': '○' };
+  customElements.define('ha-card', class extends HTMLElement {});
+  customElements.define('ha-icon', class extends HTMLElement {
+    static observedAttributes = ['icon'];
+    attributeChangedCallback(_, __, value) { this.textContent = GLYPHS[value.slice(4)] ?? '!'; }
+  });
+  await import('../custom_components/meal_attendance/frontend/meal-attendance-grid.js');
+
+  const on = {};
+  const state = { votes: { '2026-12-24': { dinner: { 'person.anna': 'y', 'person.ben': 'd' } }, '2026-12-25': { breakfast: { 'person.cleo': 'p' } } } };
+  const subscribers = new Set();
+  const data = () => on.unavailable ? { unavailable: true } : {
+    today: '2026-12-23',
+    dates: ['23', '24', '25', '26', '27', '28', '29'].map((day) => `2026-12-${day}`),
+    meals: ['breakfast', 'lunch', 'dinner'],
+    vote_types: [
+      { code: 'y', icon: 'mdi:check-circle', color: 'green', labels: { en: 'Yes', de: 'Ja' } },
+      { code: 'p', icon: 'mdi:account-multiple', color: '#9c27b0', labels: { en: 'Yes, plus one', de: 'Ja, +1' } },
+      { code: 'd', icon: 'mdi:clock-outline', color: '#2196f3', labels: { en: 'Early/late', de: 'Früher/später' } },
+      { code: 'n', icon: 'mdi:close-circle', color: 'red', labels: { en: 'No', de: 'Nein' } },
+      { code: 'm', icon: 'mdi:help-circle', color: 'orange', labels: { en: 'Maybe', de: 'Vielleicht' } },
+    ],
+    default_cycles: { breakfast: 'ypnm', lunch: 'ypdnm', dinner: 'ypdnm' },
+    people: [['anna', 'Anna'], ['ben', 'Ben'], ['cleo', 'Cleo'], ['tom', on.special ? '<b>Tom</b>&Co' : 'Tom']]
+      .map(([id, name]) => ({ id: `person.${id}`, name, editable: !on.restricted || id === 'anna' })),
+    votes: structuredClone(state.votes),
+  };
+  const push = () => subscribers.forEach((send) => send(data()));
+  const connection = {
+    addEventListener() {}, removeEventListener() {},
+    async subscribeMessage(send) {
+      if (on.unavailable) throw { code: 'not_loaded' };
+      subscribers.add(send); queueMicrotask(() => send(data()));
+      return async () => subscribers.delete(send);
+    },
+  };
+  const card = document.createElement('meal-attendance-grid');
+  window.previewCard = card;
+  window.calls = [];
+  const update = () => {
+    document.body.classList.toggle('dark', !!on.dark);
+    document.querySelector('#frame').classList.toggle('narrow', !!on.narrow);
+    card.setConfig(on.lunch ? { meals: { lunch: 'auto' } } : {});
+    card.hass = {
+      connection, language: on.german ? 'de' : 'en',
+      async callService(_domain, _service, call) {
+        window.calls.push(call);
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        if (on.refused) throw new Error('refused');
+        ((state.votes[call.date] ??= {})[call.meal] ??= {})[call.person] = call.vote;
+        push();
+      },
+    };
+    push();
+  };
+  for (const name of ['restricted', 'special', 'refused', 'unavailable', 'german', 'dark', 'narrow', 'lunch']) {
+    const label = document.createElement('label');
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', id: name });
+    box.onchange = () => { on[name] = box.checked; update(); };
+    label.append(box, ` ${name}`);
+    document.querySelector('#switches').append(label);
+  }
+  update();
+  document.querySelector('#frame').append(card);
+</script>
