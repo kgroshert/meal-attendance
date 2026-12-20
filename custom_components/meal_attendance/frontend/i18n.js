@@ -16,7 +16,7 @@ export const TEXTS = {
     cycle_help:
       'For example "yn" for only yes and no. y = yes, p = plus one, d = early/late, n = no, m = maybe. Leave empty for the default.',
     show: 'Always',
-    auto: 'On weekends and when someone has voted',
+    auto: 'On weekends and when voted on',
     hide: 'Never',
   },
   de: {
@@ -35,7 +35,7 @@ export const TEXTS = {
     cycle_help:
       'Zum Beispiel "yn" nur für Ja und Nein. y = Ja, p = Ja, +1, d = Früher/später, n = Nein, m = Vielleicht. Leer lassen für den Standard.',
     show: 'Immer',
-    auto: 'Am Wochenende und wenn jemand abgestimmt hat',
+    auto: 'Am Wochenende und bei Einträgen',
     hide: 'Nie',
   },
 };
