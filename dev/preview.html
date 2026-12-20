@@ -7,6 +7,7 @@
   body { font-family: sans-serif; margin: 12px; }
   body.dark { background: #111; color: #e1e1e1; --divider-color: #444; --secondary-background-color: #282828; --secondary-text-color: #9b9b9b; --card: #1c1c1c; }
   body:not(.dark) { --divider-color: #ddd; --secondary-background-color: #eee; --secondary-text-color: #727272; --card: #fff; background: #fafafa; }
+  ha-icon { display: inline-flex; justify-content: center; align-items: center; overflow: hidden; width: var(--mdc-icon-size, 24px); height: var(--mdc-icon-size, 24px); font-size: calc(var(--mdc-icon-size, 24px) * 0.8); line-height: 1; }
   ha-card { display: block; background: var(--card); border: 1px solid var(--divider-color); border-radius: 12px; }
   #frame { width: 420px; } #frame.narrow { width: 320px; }
   label { margin-right: 12px; } fieldset { border: none; padding: 0 0 12px; }
@@ -15,7 +16,7 @@
 <div id="frame"></div>
 <pre id="log"></pre>
 <script type="module">
-  const GLYPHS = { 'check-circle': '✔', 'account-multiple': '👥', 'clock-outline': '◷', 'close-circle': '✖', 'help-circle': '?', 'circle-outline': '○' };
+  const GLYPHS = { 'check-circle': '✔', 'account-multiple': '👥', 'clock-outline': '◷', 'close-circle': '✖', 'help-circle': '?', 'circle-outline': '○', coffee: '☕︎', food: '🍔', 'silverware-fork-knife': '🍴' };
   customElements.define('ha-card', class extends HTMLElement {});
   customElements.define('ha-icon', class extends HTMLElement {
     static observedAttributes = ['icon'];

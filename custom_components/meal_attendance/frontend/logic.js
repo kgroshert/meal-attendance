@@ -27,7 +27,18 @@ function isWeekend(date) {
 }
 
 /**
- * Decide which meals of a day get a row.
+ * Return if a day's meals can share one row, with two votes per person.
+ *
+ * Only for days that would otherwise hide a meal behind the plus. There are never
+ * more than two meals in a row, as three votes are too small to tap on a phone.
+ */
+export function fitsInOneRow(date, settings) {
+  const modes = MEALS.map((meal) => settings[meal]).filter((mode) => mode !== 'hide');
+  return modes.length === 2 && modes.includes('auto') && !isWeekend(date);
+}
+
+/**
+ * Decide which meals of a day are shown.
  *
  * `extra` marks rows that are only visible because the day is open.
  * `canExpand` says if the day needs a button to open or close it.
@@ -35,6 +46,10 @@ function isWeekend(date) {
  * vote is cleared, or the next tap would hit the meal that moves into its place.
  */
 export function rowsForDay(date, settings, dayVotes, expanded, tapped = new Set()) {
+  if (fitsInOneRow(date, settings)) {
+    const meals = MEALS.filter((meal) => settings[meal] !== 'hide');
+    return { rows: meals.map((meal) => ({ meal, extra: false })), canExpand: true };
+  }
   const rows = [];
   let canExpand = false;
   for (const meal of MEALS) {

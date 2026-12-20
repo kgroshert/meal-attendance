@@ -10,6 +10,7 @@ import {
   VoteQueue,
   checkCycle,
   columnNames,
+  fitsInOneRow,
   nextVote,
   resolveCycle,
   resolveMeals,
@@ -17,6 +18,12 @@ import {
 } from './logic.js';
 
 const CARD_TYPE = 'meal-attendance-grid';
+
+const MEAL_ICONS = {
+  breakfast: 'mdi:coffee',
+  lunch: 'mdi:food',
+  dinner: 'mdi:silverware-fork-knife',
+};
 
 const STYLE = `
   ha-card { padding: 12px 8px; }
@@ -33,6 +40,9 @@ const STYLE = `
   button.day { padding: 6px 6px 6px 4px; margin: -6px 0 -6px -4px; border-radius: 4px; }
   .sign { color: var(--secondary-text-color); font-weight: normal; padding-left: 3px; }
   .vote { border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
+  .pair { container-type: inline-size; gap: 1px; padding: 2px 4px; }
+  .pair .vote { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; --mdc-icon-size: min(24px, 36cqw); }
+  .icons { display: flex; align-items: center; gap: 6px; height: 18px; --mdc-icon-size: 14px; }
   .vote:active { background: var(--primary-color); }
   .vote:disabled { opacity: 0.5; cursor: not-allowed; background: var(--secondary-background-color); }
   .message { color: var(--secondary-text-color); padding: 8px 4px 0; }
@@ -186,6 +196,7 @@ class MealAttendanceGrid extends HTMLElement {
       });
       const layout = JSON.stringify([
         languageOf(language),
+        this._meals,
         this._data.people,
         days.map(({ date, rows, open, canExpand }) => [date, rows, open, canExpand]),
       ]);
@@ -243,17 +254,23 @@ class MealAttendanceGrid extends HTMLElement {
     const dayNumber = new Date(`${date}T00:00:00Z`).getUTCDay();
     const weekend = dayNumber === 0 || dayNumber === 6 ? ' weekend' : '';
     // With only "auto" meals a day can have no row, but it still needs its date
-    const shown = rows.length ? rows : [{ meal: null }];
+    let shown = rows.map(({ meal, extra }) => ({ meals: [meal], extra }));
+    if (!rows.length) shown = [{ meals: [] }];
+    else if (!open && fitsInOneRow(date, this._meals)) {
+      shown = [{ meals: rows.map(({ meal }) => meal) }];
+    }
 
-    shown.forEach(({ meal, extra }, index) => {
+    shown.forEach(({ meals, extra }, index) => {
+      const pair = meals.length > 1;
       const label = element('div', `label${weekend}${extra ? ' extra' : ''}`);
       if (index === 0) label.append(this._buildDate(date, open, canExpand, language));
-      if (meal) label.append(element('span', 'meal', t(language, meal)));
+      if (pair) label.append(this._buildMealIcons(meals, language));
+      else if (meals.length) label.append(element('span', 'meal', t(language, meals[0])));
       grid.append(label);
 
       for (const person of people) {
-        const cell = element('div', `cell${weekend}`);
-        if (meal) {
+        const cell = element('div', `cell${weekend}${pair ? ' pair' : ''}`);
+        for (const meal of meals) {
           const button = element('button', 'vote');
           button.type = 'button';
           button.dataset.key = `${date}|${meal}|${person.id}`;
@@ -267,6 +284,19 @@ class MealAttendanceGrid extends HTMLElement {
     });
   }
 
+  /** Show which of two votes in a row belongs to which meal. */
+  _buildMealIcons(meals, language) {
+    const icons = element('span', 'meal icons');
+    icons.title = meals.map((meal) => t(language, meal)).join(', ');
+    icons.setAttribute('aria-hidden', 'true'); // Each button says its meal
+    for (const meal of meals) {
+      const icon = document.createElement('ha-icon');
+      icon.setAttribute('icon', MEAL_ICONS[meal]);
+      icons.append(icon);
+    }
+    return icons;
+  }
+
   _buildDate(date, open, canExpand, language) {
     const label = dayLabel(language, date);
     if (!canExpand) return element('span', 'day', label);
@@ -274,9 +304,12 @@ class MealAttendanceGrid extends HTMLElement {
     button.type = 'button';
     button.dataset.key = date;
     button.setAttribute('aria-expanded', String(open));
+    const [openText, closeText] = fitsInOneRow(date, this._meals)
+      ? ['split', 'join']
+      : ['more', 'less'];
     button.setAttribute(
       'aria-label',
-      t(language, open ? 'less' : 'more', { day: weekday(language, date) }),
+      t(language, open ? closeText : openText, { day: weekday(language, date) }),
     );
     button.append(element('span', 'sign', open ? '−' : '+'));
     button.addEventListener('click', () => {
