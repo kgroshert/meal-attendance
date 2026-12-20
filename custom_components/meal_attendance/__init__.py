@@ -8,6 +8,7 @@ from .announcer import Announcer
 from .const import DOMAIN
 from .manager import MealAttendanceConfigEntry, MealAttendanceManager
 from .services import async_setup_services
+from .websocket import async_setup_websocket
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -15,6 +16,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up what doesn't depend on the config entry."""
     async_setup_services(hass)
+    async_setup_websocket(hass)
     return True
 
 

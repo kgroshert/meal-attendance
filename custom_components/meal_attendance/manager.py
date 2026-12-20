@@ -38,6 +38,17 @@ class Person:
     user_id: str | None
 
 
+def _add[T](listeners: list[T], listener: T) -> Callable[[], None]:
+    """Add a listener and return a function that removes it."""
+    listeners.append(listener)
+
+    def remove() -> None:
+        if listener in listeners:
+            listeners.remove(listener)
+
+    return remove
+
+
 class MealAttendanceManager:
     """Hold the votes and tell others about changes."""
 
@@ -50,6 +61,7 @@ class MealAttendanceManager:
         self._lock = asyncio.Lock()
         self._listeners: list[Callable[[], None]] = []
         self._vote_listeners: list[VoteListener] = []
+        self._unload_listeners: list[Callable[[], None]] = []
         self._unsubscribe: list[Callable[[], None]] = []
 
     async def async_load(self) -> None:
@@ -75,6 +87,10 @@ class MealAttendanceManager:
             self._unsubscribe.pop()()
         async with self._lock:
             pass
+        for listener in list(self._unload_listeners):
+            listener()
+        self._listeners.clear()
+        self._unload_listeners.clear()
 
     @property
     def today(self) -> date:
@@ -128,14 +144,19 @@ class MealAttendanceManager:
     @callback
     def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Call the listener when votes, people or the day change."""
-        self._listeners.append(listener)
-        return lambda: self._listeners.remove(listener)
+        return _add(self._listeners, listener)
+
+    @callback
+    def async_add_unload_listener(
+        self, listener: Callable[[], None]
+    ) -> Callable[[], None]:
+        """Call the listener when the integration is unloaded."""
+        return _add(self._unload_listeners, listener)
 
     @callback
     def async_add_vote_listener(self, listener: VoteListener) -> Callable[[], None]:
         """Call the listener with the details of each changed vote."""
-        self._vote_listeners.append(listener)
-        return lambda: self._vote_listeners.remove(listener)
+        return _add(self._vote_listeners, listener)
 
     @callback
     def _notify(self) -> None:
