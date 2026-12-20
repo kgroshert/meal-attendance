@@ -13,23 +13,25 @@ DINNER = "sensor.meal_attendance_dinner_today"
 
 
 async def test_counts(hass, setup_entry):
-    names = ("Anna", "Ben", "Cleo", "Dora", "Emil", "Finn")
+    names = ("Anna", "Ben", "Cleo", "Dora", "Emil", "Finn", "Gina", "Hugo")
     for name in names:
         set_person(hass, name.lower(), name)
     manager = (await setup_entry()).runtime_data
-    for name, vote in zip(names[:5], "ypdnm", strict=True):
+    for name, vote in zip(names[:7], "ynmpleh", strict=True):
         await manager.async_set_vote(
             TODAY, "dinner", f"person.{name.lower()}", vote, None
         )
     state = hass.states.get(DINNER)
-    assert state.state == "4"
+    assert state.state == "6"
     expected = {
         "yes": ["Anna"],
-        "plus_one": ["Ben"],
-        "delayed": ["Cleo"],
-        "no": ["Dora"],
-        "maybe": ["Emil"],
-        "no_answer": ["Finn"],
+        "no": ["Ben"],
+        "maybe": ["Cleo"],
+        "plus_one": ["Dora"],
+        "eat_later": ["Emil"],
+        "eat_early": ["Finn"],
+        "in_a_hurry": ["Gina"],
+        "no_answer": ["Hugo"],
     }
     assert {key: state.attributes[key] for key in expected} == expected
 

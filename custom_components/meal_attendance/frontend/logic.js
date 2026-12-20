@@ -27,14 +27,14 @@ function isWeekend(date) {
 }
 
 /**
- * Return if a day's meals can share one row, with two votes per person.
+ * Return if the card's meals share one row, with two votes per person.
  *
- * Only for days that would otherwise hide a meal behind the plus. There are never
- * more than two meals in a row, as three votes are too small to tap on a phone.
+ * Not if both are set to always have their own row. There are never more than two
+ * meals in a row, as three votes are too small to tap on a phone.
  */
-export function fitsInOneRow(date, settings) {
+export function fitsInOneRow(settings) {
   const modes = MEALS.map((meal) => settings[meal]).filter((mode) => mode !== 'hide');
-  return modes.length === 2 && modes.includes('auto') && !isWeekend(date);
+  return modes.length === 2 && modes.includes('auto');
 }
 
 /**
@@ -46,7 +46,7 @@ export function fitsInOneRow(date, settings) {
  * vote is cleared, or the next tap would hit the meal that moves into its place.
  */
 export function rowsForDay(date, settings, dayVotes, expanded, tapped = new Set()) {
-  if (fitsInOneRow(date, settings)) {
+  if (fitsInOneRow(settings)) {
     const meals = MEALS.filter((meal) => settings[meal] !== 'hide');
     return { rows: meals.map((meal) => ({ meal, extra: false })), canExpand: true };
   }
@@ -72,7 +72,7 @@ export function rowsForDay(date, settings, dayVotes, expanded, tapped = new Set(
 /** Refuse a cycle setting that can't work. */
 export function checkCycle(cycle) {
   if (cycle === undefined || cycle === null) return;
-  if (typeof cycle !== 'string') throw new Error('"cycle" must be text like "ypnm".');
+  if (typeof cycle !== 'string') throw new Error('"cycle" must be text like "ynm".');
   if (new Set(cycle).size !== cycle.length) {
     throw new Error('"cycle" may contain each vote only once.');
   }

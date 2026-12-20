@@ -47,12 +47,12 @@ async def test_event_content(hass, setup_entry, freezer):
 async def test_several_taps_make_one_event(hass, setup_entry, freezer):
     entry = await setup_entry()
     events = async_capture_events(hass, EVENT)
-    for code in "ypd":
+    for code in "ypl":
         await vote(entry, "person.anna", code)
         await wait(hass, freezer, 3)
     assert events == []
     await wait(hass, freezer, 3)
-    assert [(e.data["from_vote"], e.data["vote"]) for e in events] == [("unknown", "d")]
+    assert [(e.data["from_vote"], e.data["vote"]) for e in events] == [("unknown", "l")]
 
 
 async def test_back_to_start_makes_no_event(hass, setup_entry, freezer):

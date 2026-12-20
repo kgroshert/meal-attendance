@@ -256,7 +256,7 @@ class MealAttendanceGrid extends HTMLElement {
     // With only "auto" meals a day can have no row, but it still needs its date
     let shown = rows.map(({ meal, extra }) => ({ meals: [meal], extra }));
     if (!rows.length) shown = [{ meals: [] }];
-    else if (!open && fitsInOneRow(date, this._meals)) {
+    else if (!open && fitsInOneRow(this._meals)) {
       shown = [{ meals: rows.map(({ meal }) => meal) }];
     }
 
@@ -304,7 +304,7 @@ class MealAttendanceGrid extends HTMLElement {
     button.type = 'button';
     button.dataset.key = date;
     button.setAttribute('aria-expanded', String(open));
-    const [openText, closeText] = fitsInOneRow(date, this._meals)
+    const [openText, closeText] = fitsInOneRow(this._meals)
       ? ['split', 'join']
       : ['more', 'less'];
     button.setAttribute(

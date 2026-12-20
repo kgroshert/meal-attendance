@@ -78,10 +78,12 @@
     "vote": {
       "options": {
         "y": "Ja",
-        "p": "Ja, +1",
-        "d": "Früher/später",
         "n": "Nein",
         "m": "Vielleicht",
+        "p": "Plus eins",
+        "l": "Esse später",
+        "e": "Esse früher",
+        "h": "In Eile",
         "unknown": "Keine Antwort"
       }
     }

@@ -81,8 +81,7 @@ test('hide wins over votes and is never behind plus', () => {
 test('default settings', () => {
   const settings = resolveMeals();
   assert.deepEqual(settings, { breakfast: 'auto', lunch: 'hide', dinner: 'show' });
-  assert.equal(fitsInOneRow(THURSDAY, settings), true);
-  assert.equal(fitsInOneRow(SATURDAY, settings), false);
+  assert.equal(fitsInOneRow(settings), true);
   assert.deepEqual(meals(rowsForDay(SATURDAY, settings, {}, false)), [
     'breakfast',
     'dinner',
@@ -217,23 +216,24 @@ test('an opened day can be closed after tapping', () => {
   assert.equal(result.canExpand, true);
 });
 
-test('two meals share a row on days that would have a plus', () => {
+test('two meals share a row every day', () => {
   const two = { breakfast: 'auto', lunch: 'hide', dinner: 'show' };
-  assert.equal(fitsInOneRow(THURSDAY, two), true);
-  assert.equal(fitsInOneRow(THURSDAY, { ...two, dinner: 'auto' }), true);
-  assert.equal(fitsInOneRow(SATURDAY, two), false);
-  assert.equal(fitsInOneRow(THURSDAY, { ...two, breakfast: 'show' }), false);
-  assert.equal(fitsInOneRow(THURSDAY, { ...two, breakfast: 'hide' }), false);
-  assert.equal(fitsInOneRow(THURSDAY, auto), false);
+  assert.equal(fitsInOneRow(two), true);
+  assert.equal(fitsInOneRow({ ...two, dinner: 'auto' }), true);
+  assert.equal(fitsInOneRow({ ...two, breakfast: 'show' }), false);
+  assert.equal(fitsInOneRow({ ...two, breakfast: 'hide' }), false);
+  assert.equal(fitsInOneRow(auto), false);
 });
 
 test('two meals are always both there and can be split and joined', () => {
   const settings = resolveMeals();
-  for (const votes of [{}, { breakfast: { a: 'y' } }]) {
-    for (const expanded of [false, true]) {
-      const result = rowsForDay(THURSDAY, settings, votes, expanded);
-      assert.deepEqual(meals(result), ['breakfast', 'dinner']);
-      assert.equal(result.canExpand, true);
+  for (const day of [THURSDAY, SATURDAY]) {
+    for (const votes of [{}, { breakfast: { a: 'y' } }]) {
+      for (const expanded of [false, true]) {
+        const result = rowsForDay(day, settings, votes, expanded);
+        assert.deepEqual(meals(result), ['breakfast', 'dinner']);
+        assert.equal(result.canExpand, true);
+      }
     }
   }
 });

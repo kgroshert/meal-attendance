@@ -30,6 +30,6 @@ async def test_notification_example(hass, setup_entry, freezer):
     await hass.async_block_till_done()
 
     assert sorted(call.data["message"].strip() for call in calls) == [
-        "Anna, dinner on monday: yes, plus one",
+        "Anna, dinner on monday: plus one",
         "Ben, lunch on sunday: yes",
     ]
