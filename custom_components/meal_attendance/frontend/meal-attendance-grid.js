@@ -51,6 +51,7 @@ class MealAttendanceGrid extends HTMLElement {
     this._data = undefined; // Last data from the integration
     this._available = undefined; // Unknown until the first answer
     this._open = new Set(); // Days opened on this device
+    this._tapped = new Map(); // Day -> meals tapped on this device
     this._votes = new Map(); // Cell key -> button
     this._queue = new VoteQueue(
       (key, vote) => this._send(key, vote),
@@ -115,6 +116,7 @@ class MealAttendanceGrid extends HTMLElement {
   disconnectedCallback() {
     this._feed?.stop();
     this._feed = undefined;
+    this._tapped.clear();
   }
 
   getCardSize() {
@@ -166,6 +168,8 @@ class MealAttendanceGrid extends HTMLElement {
     const current = this._dayVotes(date)[meal][person];
     const codes = this._data.vote_types.map((type) => type.code);
     const cycle = resolveCycle(this._cycle, this._data.default_cycles[meal], codes);
+    if (!this._tapped.has(date)) this._tapped.set(date, new Set());
+    this._tapped.get(date).add(meal);
     this._queue.set(`${date}|${meal}|${person}`, nextVote(current, cycle));
   }
 
@@ -178,7 +182,7 @@ class MealAttendanceGrid extends HTMLElement {
       const days = this._data.dates.map((date) => {
         const votes = this._dayVotes(date);
         const open = this._open.has(date);
-        return { date, votes, open, ...rowsForDay(date, this._meals, votes, open) };
+        return { date, votes, open, ...rowsForDay(date, this._meals, votes, open, this._tapped.get(date)) };
       });
       const layout = JSON.stringify([
         languageOf(language),
@@ -276,7 +280,8 @@ class MealAttendanceGrid extends HTMLElement {
     );
     button.append(element('span', 'sign', open ? '−' : '+'));
     button.addEventListener('click', () => {
-      if (!this._open.delete(date)) this._open.add(date);
+      if (this._open.delete(date)) this._tapped.delete(date);
+      else this._open.add(date);
       this._update();
     });
     return button;

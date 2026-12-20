@@ -31,14 +31,20 @@ function isWeekend(date) {
  *
  * `extra` marks rows that are only visible because the day is open.
  * `canExpand` says if the day needs a button to open or close it.
+ * `tapped` are meals tapped on this device. They keep their row when their only
+ * vote is cleared, or the next tap would hit the meal that moves into its place.
  */
-export function rowsForDay(date, settings, dayVotes, expanded) {
+export function rowsForDay(date, settings, dayVotes, expanded, tapped = new Set()) {
   const rows = [];
   let canExpand = false;
   for (const meal of MEALS) {
     if (settings[meal] === 'hide') continue;
     const voted = Object.values(dayVotes[meal] ?? {}).some((vote) => vote !== UNKNOWN);
     if (settings[meal] === 'show' || isWeekend(date) || voted) {
+      rows.push({ meal, extra: false });
+      continue;
+    }
+    if (!expanded && tapped.has(meal)) {
       rows.push({ meal, extra: false });
       continue;
     }

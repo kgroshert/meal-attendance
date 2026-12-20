@@ -195,3 +195,23 @@ test('cycle setting', () => {
   checkCycle(undefined);
   checkCycle('yn');
 });
+
+test('a tapped meal keeps its row when its only vote is cleared', () => {
+  const settings = resolveMeals();
+  const tapped = new Set(['breakfast']);
+  const before = rowsForDay(THURSDAY, settings, { breakfast: { a: 'm' } }, false, tapped);
+  const cleared = rowsForDay(THURSDAY, settings, { breakfast: { a: 'unknown' } }, false, tapped);
+  assert.deepEqual(meals(cleared), ['breakfast', 'dinner']);
+  assert.deepEqual(cleared, before);
+});
+
+test('a tapped meal does not reveal other meals', () => {
+  const result = rowsForDay(THURSDAY, auto, {}, false, new Set(['breakfast']));
+  assert.deepEqual(meals(result), ['breakfast', 'dinner']);
+  assert.equal(result.canExpand, true);
+});
+
+test('an opened day can be closed after tapping', () => {
+  const result = rowsForDay(THURSDAY, resolveMeals(), {}, true, new Set(['breakfast']));
+  assert.equal(result.canExpand, true);
+});
