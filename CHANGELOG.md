@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Thin lines separate the people.
 - "Plus one" is now orange and "maybe" purple.
 
 ## 0.1.0-beta.3 (2026-12-20)
