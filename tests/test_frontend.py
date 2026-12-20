@@ -1,5 +1,6 @@
 """The card is served and loaded by the integration."""
 
+import json
 import shutil
 from http import HTTPStatus
 from pathlib import Path
@@ -22,7 +23,8 @@ def card_url(hass) -> str:
 
 async def test_frontend_loads_the_card(hass, setup_entry):
     await setup_entry()
-    folder = frontend_folder(FRONTEND, "0.1.0")
+    manifest = json.loads((FRONTEND.parent / "manifest.json").read_text("utf-8"))
+    folder = frontend_folder(FRONTEND, manifest["version"])
     assert card_url(hass) == f"/meal_attendance/{folder}/meal-attendance-grid.js"
 
 

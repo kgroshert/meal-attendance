@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0-beta.1 (2026-12-20)
 
 First version, the successor of [ha-meal-attendance-card](https://github.com/kgroshert/ha-meal-attendance-card).
 
