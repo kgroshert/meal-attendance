@@ -9,6 +9,8 @@ export const TEXTS = {
     unknown: 'No answer',
     more: '{day}: show more meals',
     less: '{day}: show fewer meals',
+    split: '{day}: show each meal in its own row',
+    join: '{day}: show both meals in one row',
     unavailable: "Meal Attendance isn't available right now. Reconnecting…",
     no_people: 'No people found. Add them in Home Assistant under Settings > People.',
     meals: 'Which meals to show',
@@ -27,6 +29,8 @@ export const TEXTS = {
     unknown: 'Keine Antwort',
     more: '{day}: weitere Mahlzeiten zeigen',
     less: '{day}: weniger Mahlzeiten zeigen',
+    split: '{day}: jede Mahlzeit in einer eigenen Zeile zeigen',
+    join: '{day}: beide Mahlzeiten in einer Zeile zeigen',
     unavailable: 'Essensplaner gerade nicht verfügbar. Verbinde neu…',
     no_people:
       'Keine Personen gefunden. Lege sie in Home Assistant unter Einstellungen > Personen an.',

@@ -6,6 +6,7 @@ import {
   VoteQueue,
   checkCycle,
   columnNames,
+  fitsInOneRow,
   nextVote,
   resolveCycle,
   resolveMeals,
@@ -52,11 +53,10 @@ test('a cleared vote does not show the meal', () => {
 });
 
 test('opened day keeps the row after clearing', () => {
-  const settings = resolveMeals();
-  const voted = rowsForDay(THURSDAY, settings, { breakfast: { a: 'y' } }, true);
-  const cleared = rowsForDay(THURSDAY, settings, {}, true);
-  assert.deepEqual(meals(voted), ['breakfast', 'dinner']);
-  assert.deepEqual(meals(cleared), ['breakfast', 'dinner']);
+  const voted = rowsForDay(THURSDAY, auto, { breakfast: { a: 'y' } }, true);
+  const cleared = rowsForDay(THURSDAY, auto, {}, true);
+  assert.deepEqual(meals(voted), ['breakfast', 'lunch', 'dinner']);
+  assert.deepEqual(meals(cleared), ['breakfast', 'lunch', 'dinner']);
 });
 
 test('weekend shows auto meals and has no plus', () => {
@@ -78,10 +78,11 @@ test('hide wins over votes and is never behind plus', () => {
   }
 });
 
-test('defaults equal the old card', () => {
+test('default settings', () => {
   const settings = resolveMeals();
   assert.deepEqual(settings, { breakfast: 'auto', lunch: 'hide', dinner: 'show' });
-  assert.deepEqual(meals(rowsForDay(THURSDAY, settings, {}, false)), ['dinner']);
+  assert.equal(fitsInOneRow(THURSDAY, settings), true);
+  assert.equal(fitsInOneRow(SATURDAY, settings), false);
   assert.deepEqual(meals(rowsForDay(SATURDAY, settings, {}, false)), [
     'breakfast',
     'dinner',
@@ -197,7 +198,7 @@ test('cycle setting', () => {
 });
 
 test('a tapped meal keeps its row when its only vote is cleared', () => {
-  const settings = resolveMeals();
+  const settings = auto;
   const tapped = new Set(['breakfast']);
   const before = rowsForDay(THURSDAY, settings, { breakfast: { a: 'm' } }, false, tapped);
   const cleared = rowsForDay(THURSDAY, settings, { breakfast: { a: 'unknown' } }, false, tapped);
@@ -212,6 +213,27 @@ test('a tapped meal does not reveal other meals', () => {
 });
 
 test('an opened day can be closed after tapping', () => {
-  const result = rowsForDay(THURSDAY, resolveMeals(), {}, true, new Set(['breakfast']));
+  const result = rowsForDay(THURSDAY, auto, {}, true, new Set(['breakfast']));
   assert.equal(result.canExpand, true);
+});
+
+test('two meals share a row on days that would have a plus', () => {
+  const two = { breakfast: 'auto', lunch: 'hide', dinner: 'show' };
+  assert.equal(fitsInOneRow(THURSDAY, two), true);
+  assert.equal(fitsInOneRow(THURSDAY, { ...two, dinner: 'auto' }), true);
+  assert.equal(fitsInOneRow(SATURDAY, two), false);
+  assert.equal(fitsInOneRow(THURSDAY, { ...two, breakfast: 'show' }), false);
+  assert.equal(fitsInOneRow(THURSDAY, { ...two, breakfast: 'hide' }), false);
+  assert.equal(fitsInOneRow(THURSDAY, auto), false);
+});
+
+test('two meals are always both there and can be split and joined', () => {
+  const settings = resolveMeals();
+  for (const votes of [{}, { breakfast: { a: 'y' } }]) {
+    for (const expanded of [false, true]) {
+      const result = rowsForDay(THURSDAY, settings, votes, expanded);
+      assert.deepEqual(meals(result), ['breakfast', 'dinner']);
+      assert.equal(result.canExpand, true);
+    }
+  }
 });

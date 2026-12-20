@@ -2,7 +2,7 @@
 
 A Home Assistant integration where everyone in your household votes whether they eat at home. It comes with its own dashboard card.
 
-<img src="docs/images/card.png" width="380" alt="The card: one row per meal for the next seven days, one column per person, with icons for yes, no, plus one, early or late, and maybe">
+<img src="docs/images/card.png" width="380" alt="The card: the next seven days as rows, one column per person, with icons for yes, no, plus one, early or late, and maybe">
 
 - Vote for the next seven days by tapping. All devices show the change at once.
 - Works for every user, not only administrators.
@@ -48,8 +48,13 @@ meals:
 | Value | The meal is shown |
 | --- | --- |
 | `show` | Always |
-| `auto` | On weekends and when someone has voted on it. On other days, tap the date with the `+` to vote on it. |
+| `auto` | On weekends and when someone has voted on it. On other days, see below. |
 | `hide` | Never, even if there are votes |
+
+On weekdays, meals set to `auto` don't need rows of their own:
+
+- **The card uses two meals**, like the defaults: both votes are next to each other in one row. Small icons below the date show which is which. Tap the date with the `+` to give each meal its own row.
+- **The card uses all three meals:** tap the date with the `+` to vote on the hidden ones.
 
 `cycle` changes the votes and their order when tapping, for example `cycle: yn` for only yes and no. The default is `ypnm` for breakfast and `ypdnm` for lunch and dinner.
 
@@ -64,6 +69,8 @@ You find these under **Settings > Devices & services > Meal Attendance**, behind
 | Users who may vote for everyone | None | For example the user of a shared wall tablet. Only matters if the setting above is on. |
 
 A shared tablet needs its own Home Assistant user for this, without administrator rights and not linked to a person. Automations may always change every vote.
+
+If a dashboard says that the card doesn't exist right after a restart, Home Assistant was still starting. Reload the page.
 
 Removing the integration keeps the stored votes, so they are still there if you install it again.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On weekdays, two meals such as breakfast and dinner are next to each other in one row. The `+` still gives each its own row.
+
 ## 0.1.0-beta.1 (2026-12-20)
 
 First version, the successor of [ha-meal-attendance-card](https://github.com/kgroshert/ha-meal-attendance-card).

@@ -114,7 +114,8 @@ Fri 25.12. −
 - When the last vote on such a meal is cleared, the row disappears again. It stays on a device that opened the day, so it doesn't vanish while someone is tapping through the votes.
 - The setting belongs to the card, so a phone dashboard and the wall tablet can differ. A card with a meal on `hide` gives no hint that others have voted on it.
 - The first vote also sends the usual event, so the notification tells others that an extra meal is planned, as long as the automation covers that day.
-- A day has a `+` only if an `auto` meal is hidden on it.
+- A day has a `+` only if an `auto` meal is hidden on it, or if it is in one row as described next.
+- Added after the first beta: if a card uses exactly two meals and at least one is on `auto`, weekdays show both votes next to each other in one row, whether or not someone has voted. `+` gives each meal its own row, `−` joins them again.
 - `hide` is about display only. The action, event and sensors always support all three meals.
 - If all three meals are on `hide`, the card shows a configuration error.
 
