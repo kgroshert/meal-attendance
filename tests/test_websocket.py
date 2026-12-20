@@ -37,7 +37,7 @@ async def test_non_admin_gets_data(hass, setup_entry, subscribe):
     assert data["today"] == "2026-12-20"
     assert data["dates"] == [f"2026-12-{day}" for day in range(20, 27)]
     assert data["meals"] == ["breakfast", "lunch", "dinner"]
-    assert [vote["code"] for vote in data["vote_types"]] == ["y", "p", "d", "n", "m"]
+    assert "".join(vote["code"] for vote in data["vote_types"]) == "ynmpleh"
     assert data["vote_types"][0] == {
         "code": "y",
         "icon": "mdi:check-circle",
@@ -45,9 +45,9 @@ async def test_non_admin_gets_data(hass, setup_entry, subscribe):
         "labels": {"en": "Yes", "de": "Ja"},
     }
     assert data["default_cycles"] == {
-        "breakfast": "ypnm",
-        "lunch": "ypdnm",
-        "dinner": "ypdnm",
+        "breakfast": "ynmpleh",
+        "lunch": "ynmpleh",
+        "dinner": "ynmpleh",
     }
     assert data["people"] == [
         {"id": "person.anna", "name": "Anna", "editable": True},

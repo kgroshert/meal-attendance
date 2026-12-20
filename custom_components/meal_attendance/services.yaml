@@ -30,8 +30,10 @@ set_vote:
           translation_key: vote
           options:
             - "y"
-            - "p"
-            - "d"
             - "n"
             - "m"
+            - "p"
+            - "l"
+            - "e"
+            - "h"
             - "unknown"

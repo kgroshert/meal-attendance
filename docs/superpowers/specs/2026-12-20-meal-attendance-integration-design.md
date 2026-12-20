@@ -57,11 +57,11 @@ Domain: `meal_attendance`. Set up once through the UI, with no YAML. Minimum Hom
 A vote is stored per date, meal and person:
 
 ```json
-{"2026-12-20": {"dinner": {"person.anna": {"vote": "y"}, "person.ben": {"vote": "d"}}}}
+{"2026-12-20": {"dinner": {"person.anna": {"vote": "y"}, "person.ben": {"vote": "l"}}}}
 ```
 
-- For now, codes stay `y` yes, `p` plus one, `d` early/late, `n` no, `m` maybe. No entry means no answer.
-- **The list of votes will be revised later, before the first stable release.** To keep that cheap, the integration defines each vote in one place: code, names, icon, colour, and how many people it counts as. The card gets this list from the integration instead of having its own.
+- Codes, revised after the second beta: `y` yes, `n` no, `m` maybe, `p` plus one, `l` eat later, `e` eat early, `h` in a hurry. No entry, or a code that no longer exists, means no answer.
+- The integration defines each vote in one place: code, names, icon, colour, and how many people it counts as. The card gets this list from the integration instead of having its own.
 - Each vote is stored as an object, so details such as a number of guests can be added without converting old data. The storage file has a version number for changes that do need converting.
 - Storage uses Home Assistant's own storage helper and is included in backups.
 - "Today" follows Home Assistant's time zone, not the browser's.
@@ -90,7 +90,7 @@ meals:
 | `auto` | Has a row on Saturdays and Sundays, and on any other day as soon as someone has voted on it. Otherwise it is behind a small `+` next to the date. |
 | `hide` | Never appears on this card, not even behind `+` or when it has votes. |
 
-The values above are the defaults and look like today's card. The card's visual editor offers them as three dropdowns.
+The values above are the defaults. The table and the example below apply to cards with three meals; for two, see the note on one row. The card's visual editor offers them as three dropdowns.
 
 With breakfast and lunch both on `auto`:
 
@@ -115,7 +115,7 @@ Fri 25.12. −
 - The setting belongs to the card, so a phone dashboard and the wall tablet can differ. A card with a meal on `hide` gives no hint that others have voted on it.
 - The first vote also sends the usual event, so the notification tells others that an extra meal is planned, as long as the automation covers that day.
 - A day has a `+` only if an `auto` meal is hidden on it, or if it is in one row as described next.
-- Added after the first beta: if a card uses exactly two meals and at least one is on `auto`, weekdays show both votes next to each other in one row, whether or not someone has voted. `+` gives each meal its own row, `−` joins them again.
+- Added after the first beta: if a card uses exactly two meals and at least one is on `auto`, every day shows both votes next to each other in one row (the second beta did this on weekdays only), whether or not someone has voted. `+` gives each meal its own row, `−` joins them again.
 - `hide` is about display only. The action, event and sensors always support all three meals.
 - If all three meals are on `hide`, the card shows a configuration error.
 
@@ -126,7 +126,7 @@ Fri 25.12. −
 | `date` | Today to six days ahead |
 | `meal` | `breakfast`, `lunch` or `dinner`, on any day |
 | `person` | A `person` entity |
-| `vote` | `y`, `p`, `d`, `n`, `m`, or `unknown` to clear |
+| `vote` | `y`, `n`, `m`, `p`, `l`, `e`, `h`, or `unknown` to clear |
 
 It sets a given vote instead of "the next one", so repeating a call is harmless. It changes one cell only, so simultaneous votes can't overwrite other cells. If two people change the same cell, the last one wins.
 
@@ -176,15 +176,15 @@ Votes waiting for these 5 seconds when Home Assistant stops are saved but not an
 
 Six sensors: breakfast, lunch and dinner, each for today and tomorrow. English names, for example `sensor.meal_attendance_dinner_today`.
 
-- The state is the number of people eating: `y` and `d` count 1, `p` counts 2, `m` and `n` count 0.
-- Attributes list the names per answer: `yes`, `plus_one`, `delayed`, `no`, `maybe`, `no_answer`.
+- The state is the number of people eating: `y`, `l`, `e` and `h` count 1, `p` counts 2, `m` and `n` count 0.
+- Attributes list the names per answer: `yes`, `no`, `maybe`, `plus_one`, `eat_later`, `eat_early`, `in_a_hurry`, `no_answer`.
 - The sensor is `unknown` until someone has voted on that meal, so "no answers yet" differs from "nobody is eating".
 
 ## Card
 
 - Type `custom:meal-attendance-grid` **(proposal)**. The new name lets old and new card run side by side during the switch.
 - Works without configuration. Optional settings are `meals` (see above) and `cycle`. A visual editor covers both.
-- Looks and taps like today: one column per person, starting today, same icons. The default cycles also stay: `ypnm` for breakfast and `ypdnm` for dinner. Lunch uses the dinner cycle **(proposal)**.
+- Looks and taps like today: one column per person, starting today. The default cycle is `ynmpleh` for every meal.
 - Receives votes live from the integration, and redraws at midnight because the server sends the new date range.
 - Shows a tap immediately, then sends it. While a cell is being sent, further taps on it are collected and only the latest vote is sent next. If sending fails, the old vote returns and a message appears.
 - Dims cells the current user may not change. The server decides and tells the card which ones.

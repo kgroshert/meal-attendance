@@ -16,9 +16,9 @@ export const TEXTS = {
     meals: 'Which meals to show',
     cycle: 'Order of votes when tapping',
     cycle_help:
-      'For example "yn" for only yes and no. y = yes, p = plus one, d = early/late, n = no, m = maybe. Leave empty for the default.',
+      'For example "yn" for only yes and no. y = yes, n = no, m = maybe, p = plus one, l = eat later, e = eat early, h = in a hurry. Leave empty for the default.',
     show: 'Always',
-    auto: 'On weekends and when voted on',
+    auto: 'Automatic (saves space)',
     hide: 'Never',
   },
   de: {
@@ -37,9 +37,9 @@ export const TEXTS = {
     meals: 'Welche Mahlzeiten gezeigt werden',
     cycle: 'Reihenfolge der Antworten beim Tippen',
     cycle_help:
-      'Zum Beispiel "yn" nur für Ja und Nein. y = Ja, p = Ja, +1, d = Früher/später, n = Nein, m = Vielleicht. Leer lassen für den Standard.',
+      'Zum Beispiel "yn" nur für Ja und Nein. y = Ja, n = Nein, m = Vielleicht, p = Plus eins, l = Esse später, e = Esse früher, h = In Eile. Leer lassen für den Standard.',
     show: 'Immer',
-    auto: 'Am Wochenende und bei Einträgen',
+    auto: 'Automatisch (platzsparend)',
     hide: 'Nie',
   },
 };

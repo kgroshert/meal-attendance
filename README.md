@@ -2,7 +2,7 @@
 
 A Home Assistant integration where everyone in your household votes whether they eat at home. It comes with its own dashboard card.
 
-<img src="docs/images/card.png" width="380" alt="The card: the next seven days as rows, one column per person, with icons for yes, no, plus one, early or late, and maybe">
+<img src="docs/images/card.png" width="380" alt="The card: the next seven days as rows, one column per person, with breakfast and dinner next to each other and icons for the seven possible votes">
 
 - Vote for the next seven days by tapping. All devices show the change at once.
 - Works for every user, not only administrators.
@@ -26,10 +26,12 @@ The columns are the people under **Settings > People**.
 | Code | Meaning | People counted |
 | --- | --- | --- |
 | `y` | Yes | 1 |
-| `p` | Yes, plus one guest | 2 |
-| `d` | Early or late | 1 |
 | `n` | No | 0 |
 | `m` | Maybe | 0 |
+| `p` | Plus one: yes, and one guest | 2 |
+| `l` | Eat later | 1 |
+| `e` | Eat early | 1 |
+| `h` | In a hurry | 1 |
 
 Each tap moves on to the next vote. After the last one, the vote is cleared.
 
@@ -48,15 +50,17 @@ meals:
 | Value | The meal is shown |
 | --- | --- |
 | `show` | Always |
-| `auto` | On weekends and when someone has voted on it. On other days, see below. |
+| `auto` | Only as much as needed, see below |
 | `hide` | Never, even if there are votes |
 
-On weekdays, meals set to `auto` don't need rows of their own:
+What `auto` does depends on how many meals the card uses:
 
-- **The card uses two meals**, like the defaults: both votes are next to each other in one row. Small icons below the date show which is which. Tap the date with the `+` to give each meal its own row.
-- **The card uses all three meals:** tap the date with the `+` to vote on the hidden ones.
+- **Two meals**, like the defaults: both votes are next to each other in one row. Small icons below the date show which is which. Tap the date with the `+` to give each meal its own row.
+- **All three meals:** meals set to `auto` get a row on weekends and when someone has voted on them. On other days, tap the date with the `+` to vote on them.
 
-`cycle` changes the votes and their order when tapping, for example `cycle: yn` for only yes and no. The default is `ypnm` for breakfast and `ypdnm` for lunch and dinner.
+To always have one row per meal, set them all to `show`.
+
+`cycle` changes the votes and their order when tapping, for example `cycle: yn` for only yes and no. The default is `ynmpleh`, which is all votes in the order of the table above.
 
 ## Settings
 
@@ -107,10 +111,12 @@ actions:
   - variables:
       votes:
         y: "yes"
-        p: yes, plus one
-        d: early or late
         n: "no"
         m: maybe
+        p: plus one
+        l: eat later
+        e: eat early
+        h: in a hurry
         unknown: no answer
   - action: notify.notify
     data:
@@ -124,7 +130,7 @@ Keep `mode: queued`. Otherwise you miss messages when several people vote at the
 
 ## Sensors
 
-There is one sensor per meal for today and tomorrow, for example `sensor.meal_attendance_dinner_today`. It shows how many people eat, and is `unknown` until someone has voted. The attributes `yes`, `plus_one`, `delayed`, `no`, `maybe` and `no_answer` list the names.
+There is one sensor per meal for today and tomorrow, for example `sensor.meal_attendance_dinner_today`. It shows how many people eat, and is `unknown` until someone has voted. The attributes `yes`, `no`, `maybe`, `plus_one`, `eat_later`, `eat_early`, `in_a_hurry` and `no_answer` list the names.
 
 ## Action
 

@@ -46,22 +46,6 @@ VOTES: Final = {
             {"en": "Yes", "de": "Ja"},
         ),
         VoteType(
-            "p",
-            "plus_one",
-            "mdi:account-multiple",
-            "var(--accent-color, #9c27b0)",
-            2,
-            {"en": "Yes, plus one", "de": "Ja, +1"},
-        ),
-        VoteType(
-            "d",
-            "delayed",
-            "mdi:clock-outline",
-            "var(--info-color, #2196f3)",
-            1,
-            {"en": "Early/late", "de": "Früher/später"},
-        ),
-        VoteType(
             "n",
             "no",
             "mdi:close-circle",
@@ -77,8 +61,40 @@ VOTES: Final = {
             0,
             {"en": "Maybe", "de": "Vielleicht"},
         ),
+        VoteType(
+            "p",
+            "plus_one",
+            "mdi:account-multiple",
+            "#9c27b0",
+            2,
+            {"en": "Plus one", "de": "Plus eins"},
+        ),
+        VoteType(
+            "l",
+            "eat_later",
+            "mdi:arrow-right-circle",
+            "var(--info-color, #2196f3)",
+            1,
+            {"en": "Eat later", "de": "Esse später"},
+        ),
+        VoteType(
+            "e",
+            "eat_early",
+            "mdi:arrow-left-circle",
+            "#00acc1",
+            1,
+            {"en": "Eat early", "de": "Esse früher"},
+        ),
+        VoteType(
+            "h",
+            "in_a_hurry",
+            "mdi:run-fast",
+            "#ec407a",
+            1,
+            {"en": "In a hurry", "de": "In Eile"},
+        ),
     )
 }
 
 # The order in which taps go through the votes
-DEFAULT_CYCLES: Final = {"breakfast": "ypnm", "lunch": "ypdnm", "dinner": "ypdnm"}
+DEFAULT_CYCLES: Final = dict.fromkeys(MEALS, "ynmpleh")

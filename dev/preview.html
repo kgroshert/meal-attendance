@@ -16,7 +16,7 @@
 <div id="frame"></div>
 <pre id="log"></pre>
 <script type="module">
-  const GLYPHS = { 'check-circle': '✔', 'account-multiple': '👥', 'clock-outline': '◷', 'close-circle': '✖', 'help-circle': '?', 'circle-outline': '○', coffee: '☕︎', food: '🍔', 'silverware-fork-knife': '🍴' };
+  const GLYPHS = { 'check-circle': '✔', 'account-multiple': '👥', 'arrow-right-circle': '→', 'arrow-left-circle': '←', 'run-fast': '🏃', 'close-circle': '✖', 'help-circle': '?', 'circle-outline': '○', coffee: '☕︎', food: '🍔', 'silverware-fork-knife': '🍴' };
   customElements.define('ha-card', class extends HTMLElement {});
   customElements.define('ha-icon', class extends HTMLElement {
     static observedAttributes = ['icon'];
@@ -25,7 +25,7 @@
   await import('../custom_components/meal_attendance/frontend/meal-attendance-grid.js');
 
   const on = {};
-  const state = { votes: { '2026-12-24': { dinner: { 'person.anna': 'y', 'person.ben': 'd' } }, '2026-12-25': { breakfast: { 'person.cleo': 'p' } } } };
+  const state = { votes: { '2026-12-24': { dinner: { 'person.anna': 'y', 'person.ben': 'l' } }, '2026-12-25': { breakfast: { 'person.cleo': 'p' } } } };
   const subscribers = new Set();
   const data = () => on.unavailable ? { unavailable: true } : {
     today: '2026-12-23',
@@ -33,12 +33,14 @@
     meals: ['breakfast', 'lunch', 'dinner'],
     vote_types: [
       { code: 'y', icon: 'mdi:check-circle', color: 'green', labels: { en: 'Yes', de: 'Ja' } },
-      { code: 'p', icon: 'mdi:account-multiple', color: '#9c27b0', labels: { en: 'Yes, plus one', de: 'Ja, +1' } },
-      { code: 'd', icon: 'mdi:clock-outline', color: '#2196f3', labels: { en: 'Early/late', de: 'Früher/später' } },
       { code: 'n', icon: 'mdi:close-circle', color: 'red', labels: { en: 'No', de: 'Nein' } },
       { code: 'm', icon: 'mdi:help-circle', color: 'orange', labels: { en: 'Maybe', de: 'Vielleicht' } },
+      { code: 'p', icon: 'mdi:account-multiple', color: '#9c27b0', labels: { en: 'Plus one', de: 'Plus eins' } },
+      { code: 'l', icon: 'mdi:arrow-right-circle', color: '#2196f3', labels: { en: 'Eat later', de: 'Esse später' } },
+      { code: 'e', icon: 'mdi:arrow-left-circle', color: '#00acc1', labels: { en: 'Eat early', de: 'Esse früher' } },
+      { code: 'h', icon: 'mdi:run-fast', color: '#ec407a', labels: { en: 'In a hurry', de: 'In Eile' } },
     ],
-    default_cycles: { breakfast: 'ypnm', lunch: 'ypdnm', dinner: 'ypdnm' },
+    default_cycles: { breakfast: 'ynmpleh', lunch: 'ynmpleh', dinner: 'ynmpleh' },
     people: [['anna', 'Anna'], ['ben', 'Ben'], ['cleo', 'Cleo'], ['tom', on.special ? '<b>Tom</b>&Co' : 'Tom']]
       .map(([id, name]) => ({ id: `person.${id}`, name, editable: !on.restricted || id === 'anna' })),
     votes: structuredClone(state.votes),
