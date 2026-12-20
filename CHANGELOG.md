@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.2 (2026-12-20)
 
 - On weekdays, two meals such as breakfast and dinner are next to each other in one row. The `+` still gives each its own row.
 
