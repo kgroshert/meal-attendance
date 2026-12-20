@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.superpowers/
+node_modules/
+.DS_Store
+.idea/
+.vscode/
+
+# Local Home Assistant for testing
+dev/config/
