@@ -1,0 +1,195 @@
+"""Votes: the only place that reads and writes them."""
+
+import asyncio
+from collections.abc import Callable
+from copy import deepcopy
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from homeassistant.components.person import DOMAIN as PERSON_DOMAIN
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import Context, CoreState, Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import (
+    TrackStates,
+    async_track_state_change_filtered,
+    async_track_time_change,
+)
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import CONF_KEEP_DAYS, DEFAULT_OPTIONS, DOMAIN, UNKNOWN, VOTES, WINDOW_DAYS
+
+STORAGE_VERSION = 1
+
+# {"2026-12-20": {"dinner": {"person.anna": {"vote": "y"}}}}
+type Votes = dict[str, dict[str, dict[str, dict[str, Any]]]]
+type VoteListener = Callable[[date, str, str, str, str, Context | None], None]
+type MealAttendanceConfigEntry = ConfigEntry[MealAttendanceManager]
+
+
+@dataclass(frozen=True)
+class Person:
+    """A member of the household."""
+
+    id: str
+    name: str
+    user_id: str | None
+
+
+class MealAttendanceManager:
+    """Hold the votes and tell others about changes."""
+
+    def __init__(self, hass: HomeAssistant, entry: MealAttendanceConfigEntry) -> None:
+        """Prepare; call async_load before use."""
+        self.hass = hass
+        self.entry = entry
+        self.people: list[Person] = []
+        self._votes: Votes = {}
+        self._lock = asyncio.Lock()
+        self._listeners: list[Callable[[], None]] = []
+        self._vote_listeners: list[VoteListener] = []
+        self._unsubscribe: list[Callable[[], None]] = []
+
+    async def async_load(self) -> None:
+        """Load the votes and follow people and midnight."""
+        self._votes = await self._async_read()
+        await self._async_clean_up()
+        self.people = self._read_people()
+        people = async_track_state_change_filtered(
+            self.hass,
+            TrackStates(False, set(), {PERSON_DOMAIN}),
+            self._handle_person_change,
+        )
+        self._unsubscribe = [
+            people.async_remove,
+            async_track_time_change(
+                self.hass, self._async_handle_midnight, hour=0, minute=0, second=0
+            ),
+        ]
+
+    async def async_unload(self) -> None:
+        """Stop following changes and finish a running save."""
+        while self._unsubscribe:
+            self._unsubscribe.pop()()
+        async with self._lock:
+            pass
+
+    @property
+    def today(self) -> date:
+        """Return today in Home Assistant's time zone."""
+        return dt_util.now().date()
+
+    @property
+    def dates(self) -> list[date]:
+        """Return the days that are open for voting."""
+        today = self.today
+        return [today + timedelta(days=offset) for offset in range(WINDOW_DAYS)]
+
+    def get_vote(self, day: date, meal: str, person_id: str) -> str:
+        """Return a vote code, or unknown."""
+        cell = self._votes.get(day.isoformat(), {}).get(meal, {}).get(person_id, {})
+        vote = cell.get("vote", UNKNOWN)
+        return vote if vote in VOTES else UNKNOWN
+
+    def votes_for(self, day: date, meal: str) -> dict[str, str]:
+        """Return the votes of all current people who answered."""
+        return {
+            person.id: vote
+            for person in self.people
+            if (vote := self.get_vote(day, meal, person.id)) != UNKNOWN
+        }
+
+    async def async_set_vote(
+        self, day: date, meal: str, person_id: str, vote: str, context: Context | None
+    ) -> None:
+        """Change one vote. Raise if it can't be saved."""
+        async with self._lock:
+            before = self.get_vote(day, meal, person_id)
+            if before == vote:
+                return
+            votes = deepcopy(self._votes)
+            meals = votes.setdefault(day.isoformat(), {})
+            people = meals.setdefault(meal, {})
+            if vote == UNKNOWN:
+                people.pop(person_id, None)
+                if not people:
+                    del meals[meal]
+                if not meals:
+                    del votes[day.isoformat()]
+            else:
+                people[person_id] = {"vote": vote}
+            await self._async_save(votes)
+            self._notify()
+            for listener in list(self._vote_listeners):
+                listener(day, meal, person_id, before, vote, context)
+
+    @callback
+    def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call the listener when votes, people or the day change."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    @callback
+    def async_add_vote_listener(self, listener: VoteListener) -> Callable[[], None]:
+        """Call the listener with the details of each changed vote."""
+        self._vote_listeners.append(listener)
+        return lambda: self._vote_listeners.remove(listener)
+
+    @callback
+    def _notify(self) -> None:
+        for listener in list(self._listeners):
+            listener()
+
+    def _store(self) -> Store[dict[str, Votes]]:
+        return Store(self.hass, STORAGE_VERSION, DOMAIN)
+
+    async def _async_read(self) -> Votes:
+        data = await self._store().async_load()
+        return data["votes"] if data else {}
+
+    async def _async_save(self, votes: Votes) -> None:
+        """Save, and only then use the new votes."""
+        await self._store().async_save({"votes": votes})
+        # Home Assistant only logs a failed write, so read the file back. While
+        # stopping it writes later, so there is nothing to compare yet.
+        if (
+            self.hass.state is not CoreState.stopping
+            and await self._async_read() != votes
+        ):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="save_failed"
+            )
+        self._votes = votes
+
+    async def _async_clean_up(self) -> None:
+        """Delete votes that are older than the settings allow."""
+        keep_days = self.entry.options.get(
+            CONF_KEEP_DAYS, DEFAULT_OPTIONS[CONF_KEEP_DAYS]
+        )
+        oldest = (self.today - timedelta(days=keep_days)).isoformat()
+        votes = {day: meals for day, meals in self._votes.items() if day >= oldest}
+        if votes != self._votes:
+            await self._async_save(votes)
+
+    async def _async_handle_midnight(self, _now: datetime) -> None:
+        try:
+            async with self._lock:
+                await self._async_clean_up()
+        finally:
+            self._notify()
+
+    def _read_people(self) -> list[Person]:
+        people = [
+            Person(state.entity_id, state.name, state.attributes.get("user_id"))
+            for state in self.hass.states.async_all(PERSON_DOMAIN)
+        ]
+        return sorted(people, key=lambda person: (person.name.casefold(), person.id))
+
+    @callback
+    def _handle_person_change(self, _event: Event) -> None:
+        people = self._read_people()
+        if people != self.people:
+            self.people = people
+            self._notify()
