@@ -10,3 +10,6 @@ node_modules/
 # Local Home Assistant for testing
 dev/config/
 dev/.venv/
+
+# Written by tests
+tests/testing_config/

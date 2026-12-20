@@ -1,0 +1,146 @@
+# Meal Attendance
+
+A Home Assistant integration where everyone in your household votes whether they eat at home. It comes with its own dashboard card.
+
+<img src="docs/images/card.png" width="380" alt="The card: one row per meal for the next seven days, one column per person, with icons for yes, no, plus one, early or late, and maybe">
+
+- Vote for the next seven days by tapping. All devices show the change at once.
+- Works for every user, not only administrators.
+- Tells your automations about changes, for example to notify whoever cooks.
+- Sensors count how many people eat today and tomorrow.
+- German and English.
+
+## Installation
+
+Needs Home Assistant 2026.11 or newer.
+
+1. In Home Assistant's Marketplace, add `https://github.com/kgroshert/meal-attendance` as a custom repository of the type **Integration**.
+2. Download **Meal Attendance** and restart Home Assistant.
+3. Go to **Settings > Devices & services > Add integration** and choose **Meal Attendance**.
+4. Edit a dashboard and add the card **Meal Attendance**. You don't need to add a resource.
+
+The columns are the people under **Settings > People**.
+
+## Votes
+
+| Code | Meaning | People counted |
+| --- | --- | --- |
+| `y` | Yes | 1 |
+| `p` | Yes, plus one guest | 2 |
+| `d` | Early or late | 1 |
+| `n` | No | 0 |
+| `m` | Maybe | 0 |
+
+Each tap moves on to the next vote. After the last one, the vote is cleared.
+
+## Card
+
+The card works without any settings. These are the defaults:
+
+```yaml
+type: custom:meal-attendance-grid
+meals:
+  breakfast: auto
+  lunch: hide
+  dinner: show
+```
+
+| Value | The meal is shown |
+| --- | --- |
+| `show` | Always |
+| `auto` | On weekends and when someone has voted on it. On other days, tap the date with the `+` to vote on it. |
+| `hide` | Never, even if there are votes |
+
+`cycle` changes the votes and their order when tapping, for example `cycle: yn` for only yes and no. The default is `ypnm` for breakfast and `ypdnm` for lunch and dinner.
+
+## Settings
+
+You find these under **Settings > Devices & services > Meal Attendance**, behind the gear.
+
+| Setting | Default | |
+| --- | --- | --- |
+| Keep past votes for (days) | 30 | 0 to 365. Older votes are deleted. Lowering the number deletes them right away. |
+| Users may only change their own votes | Off | A user's own votes are those of the person linked to the user. This also applies to administrators. |
+| Users who may vote for everyone | None | For example the user of a shared wall tablet. Only matters if the setting above is on. |
+
+A shared tablet needs its own Home Assistant user for this, without administrator rights and not linked to a person. Automations may always change every vote.
+
+## Notifications
+
+Five seconds after the last tap on a vote, Home Assistant fires the event `meal_vote_changed`:
+
+```yaml
+person: Anna
+person_id: person.anna
+date: "2026-12-24"
+day: thursday
+meal: dinner        # breakfast, lunch or dinner
+from_vote: unknown  # the vote before, unknown means no answer
+vote: p
+```
+
+This automation sends a message when a vote for today or tomorrow changes:
+
+```yaml
+alias: Meal vote changed
+mode: queued
+triggers:
+  - trigger: event
+    event_type: meal_vote_changed
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.event.data.date in [
+        now().date() | string,
+        (now().date() + timedelta(days=1)) | string
+      ] }}
+actions:
+  - variables:
+      votes:
+        y: "yes"
+        p: yes, plus one
+        d: early or late
+        n: "no"
+        m: maybe
+        unknown: no answer
+  - action: notify.notify
+    data:
+      message: >
+        {{ trigger.event.data.person }},
+        {{ trigger.event.data.meal }} on {{ trigger.event.data.day }}:
+        {{ votes[trigger.event.data.vote] }}
+```
+
+Keep `mode: queued`. Otherwise you miss messages when several people vote at the same time.
+
+## Sensors
+
+There is one sensor per meal for today and tomorrow, for example `sensor.meal_attendance_dinner_today`. It shows how many people eat, and is `unknown` until someone has voted. The attributes `yes`, `plus_one`, `delayed`, `no`, `maybe` and `no_answer` list the names.
+
+## Action
+
+`meal_attendance.set_vote` sets a vote from an automation or script:
+
+```yaml
+action: meal_attendance.set_vote
+data:
+  date: "2026-12-24"
+  meal: dinner
+  person: person.anna
+  vote: "y"         # unknown clears the vote
+```
+
+Only today and the next six days can be changed.
+
+## Moving from the old card
+
+This integration replaces [ha-meal-attendance-card](https://github.com/kgroshert/ha-meal-attendance-card). Both can run side by side, but they store their votes separately.
+
+1. Install the integration and add the new card next to the old one.
+2. Enter this week's votes again. They are not copied.
+3. Change your notification automation: remove any delay, set `mode: queued`, and add `lunch` if you translate meal names. The event has the same name and all the old fields.
+4. Once everything works, delete the old card, its seven text helpers and the automation that clears them.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
