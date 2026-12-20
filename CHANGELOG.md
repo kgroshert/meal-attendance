@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.4 (2026-12-20)
 
 - Thin lines separate the people.
 - "Plus one" is now orange and "maybe" purple.
