@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- "Plus one" is now orange and "maybe" purple.
+
 ## 0.1.0-beta.3 (2026-12-20)
 
 - New votes: yes, no, maybe, plus one, eat later, eat early and in a hurry. Tapping goes through them in this order, for every meal.
