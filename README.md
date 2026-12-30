@@ -71,12 +71,24 @@ You find these under **Settings > Devices & services > Meal Attendance**, behind
 | Keep past votes for (days) | 30 | 0 to 365. Older votes are deleted. Lowering the number deletes them right away. |
 | Users may only change their own votes | Off | A user's own votes are those of the person linked to the user. This also applies to administrators. |
 | Users who may vote for everyone | None | For example the user of a shared wall tablet. Only matters if the setting above is on. |
+| Fill in empty votes for | None | The meals for which everyone without an answer gets a vote. No meal turns this off. |
+| Fill in when the day is this close (days) | 5 | 0 is only today, 6 is all days. With 5, only the last day in the card can be empty. |
+| Vote to fill in | No | Any of the votes above. |
 
 A shared tablet needs its own Home Assistant user for this, without administrator rights and not linked to a person. Automations may always change every vote.
 
 If a dashboard says that the card doesn't exist right after a restart, Home Assistant was still starting. Reload the page.
 
 Removing the integration keeps the stored votes, so they are still there if you install it again.
+
+### Filling in empty votes
+
+With this, days that are close have no empty votes. Votes that someone has set are never replaced, and filled in votes can be changed like any other.
+
+- Votes are filled in at midnight, at the start of Home Assistant and when you change the settings. A vote that someone clears is filled in again at the next full hour.
+- Filled in votes don't fire `meal_vote_changed`, so they send no notifications. Changing one does.
+- The sensors count them like votes that someone has set.
+- If you fill in "no", put it first in the card, for example with `cycle: nympleh`. Then one tap changes it to "yes" instead of seven.
 
 ## Notifications
 

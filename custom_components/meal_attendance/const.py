@@ -14,11 +14,17 @@ EVENT_VOTE_CHANGED: Final = "meal_vote_changed"
 CONF_KEEP_DAYS: Final = "keep_days"
 CONF_RESTRICT: Final = "restrict_editing"
 CONF_EXEMPT_USERS: Final = "exempt_users"
+CONF_FILL_MEALS: Final = "fill_meals"
+CONF_FILL_DAYS: Final = "fill_days"
+CONF_FILL_VOTE: Final = "fill_vote"
 
 DEFAULT_OPTIONS: Final = {
     CONF_KEEP_DAYS: 30,
     CONF_RESTRICT: False,
     CONF_EXEMPT_USERS: [],
+    CONF_FILL_MEALS: [],  # None, so nothing is filled in
+    CONF_FILL_DAYS: 5,
+    CONF_FILL_VOTE: "n",
 }
 
 
