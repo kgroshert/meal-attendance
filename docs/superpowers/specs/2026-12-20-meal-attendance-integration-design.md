@@ -123,7 +123,7 @@ Fri 25.12. −
   - If a calendar can't be read, the meal is shown, so that nobody misses it.
   - Two meals share a row unless both are on `show`. There is no `+` or `−` in this layout anymore. A meal that isn't shown leaves its place empty, so the other one stays where it is.
   - `+` only remains for `auto` on cards with three meals, where nothing else would reach the meal.
-  - Empty votes show the icon of their meal in grey. This replaces the icons below the date.
+  - Empty votes show the icon of their meal in grey, since the seventh beta in a thin ring as big as the circle of a vote. This replaces the icons below the date.
   - Considered instead: the setting in the integration, for all cards at once. It stays in the card so that a phone and a wall tablet can differ.
 - Added after the sixth beta: the card setting `days` (1 to 14, default 7) sets how many days are shown. 14 is the most, as votes exist only for today and the next 13 days.
 - `hide` is about display only. The action, event and sensors always support all three meals.

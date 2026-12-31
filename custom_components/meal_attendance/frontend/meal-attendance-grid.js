@@ -47,12 +47,11 @@ const STYLE = `
   button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
   button.day { padding: 6px 6px 6px 4px; margin: -6px 0 -6px -4px; border-radius: 4px; }
   .sign { color: var(--secondary-text-color); font-weight: normal; padding-left: 3px; }
-  .vote { border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
+  .vote { --size: 24px; --mdc-icon-size: var(--size); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
   .pair { container-type: inline-size; gap: 1px; padding: 2px 4px; }
-  .pair .vote { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; --mdc-icon-size: min(24px, 36cqw); }
-  /* The icon of the meal is less prominent than a vote */
-  .vote.empty { --mdc-icon-size: 19.2px; }
-  .pair .vote.empty { --mdc-icon-size: min(19.2px, 28.8cqw); }
+  .pair .vote { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; --size: min(24px, 36cqw); }
+  /* The icon of the meal in a thin ring, as big as the circle of a vote */
+  .vote.empty ha-icon { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: calc(var(--size) * 0.83); height: calc(var(--size) * 0.83); border: calc(var(--size) * 0.067) solid; border-radius: 50%; --mdc-icon-size: calc(var(--size) * 0.48); }
   .pair .gap { flex: 0 1 34px; min-width: 0; aspect-ratio: 1; }
   .vote:active { background: var(--primary-color); }
   .vote:disabled { opacity: 0.5; cursor: not-allowed; background: var(--secondary-background-color); }
