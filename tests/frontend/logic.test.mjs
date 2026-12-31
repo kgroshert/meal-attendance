@@ -11,6 +11,7 @@ import {
   fitsInOneRow,
   nextVote,
   resolveCycle,
+  resolveDays,
   resolveMeals,
   rowsForDay,
 } from '../../custom_components/meal_attendance/frontend/logic.js';
@@ -324,4 +325,12 @@ test('days of calendar entries', () => {
   assert.deepEqual(days('2027-01-01T10:00:00+01:00', '2027-01-01T10:00:00+01:00'), [
     '2027-01-01',
   ]);
+});
+
+test('days setting', () => {
+  assert.equal(resolveDays(undefined), 7);
+  assert.equal(resolveDays(null), 7);
+  assert.equal(resolveDays(1), 1);
+  assert.equal(resolveDays(14), 14);
+  for (const wrong of [0, 15, 2.5, '3']) assert.throws(() => resolveDays(wrong), /days/);
 });

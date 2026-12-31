@@ -35,7 +35,11 @@ async def test_non_admin_gets_data(hass, setup_entry, subscribe):
     await entry.runtime_data.async_set_vote(TODAY, "dinner", "person.anna", "y", None)
     _, data = await subscribe()
     assert data["today"] == "2026-12-20"
-    assert data["dates"] == [f"2026-12-{day}" for day in range(20, 27)]
+    assert data["dates"] == [
+        *(f"2026-12-{day}" for day in range(20, 32)),
+        "2027-01-01",
+        "2027-01-02",
+    ]
     assert data["meals"] == ["breakfast", "lunch", "dinner"]
     assert "".join(vote["code"] for vote in data["vote_types"]) == "ynmpleh"
     assert data["vote_types"][0] == {

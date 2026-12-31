@@ -139,7 +139,7 @@ async def test_window_across_clock_change(hass, setup_entry, freezer):
     manager = (await setup_entry()).runtime_data
     freezer.move_to("2026-10-24 23:30:00+02:00")
     first = date(2026, 10, 24)
-    assert manager.dates == [first + timedelta(days=n) for n in range(7)]
+    assert manager.dates == [first + timedelta(days=n) for n in range(14)]
 
 
 async def test_unknown_code_counts_as_no_answer(hass, setup_entry, hass_storage):

@@ -4,7 +4,7 @@ A Home Assistant integration where everyone in your household votes whether they
 
 <img src="docs/images/card.png" width="380" alt="The card: the next seven days as rows, one column per person, with breakfast and dinner next to each other and icons for the seven possible votes">
 
-- Vote for the next seven days by tapping. All devices show the change at once.
+- Vote for up to 14 days by tapping. All devices show the change at once.
 - Works for every user, not only administrators.
 - Tells your automations about changes, for example to notify whoever cooks.
 - Sensors count how many people eat today and tomorrow.
@@ -78,6 +78,12 @@ You can choose several calendars. Every entry counts, whatever its name or time,
 
 If a calendar can't be read, the card shows the meal every day until it can.
 
+### Number of days
+
+`days` sets how many days the card shows, starting today, for example `days: 5`. It can be 1 to 14, and the default is 7. This only affects this card. Votes for later days stay stored, and [filling in empty votes](#filling-in-empty-votes) has its own number of days.
+
+### Order of votes
+
 `cycle` changes the votes and their order when tapping, for example `cycle: yn` for only yes and no. The default is `ynmpleh`, which is all votes in the order of the table above.
 
 ## Settings
@@ -90,7 +96,7 @@ You find these under **Settings > Devices & services > Meal Attendance**, behind
 | Users may only change their own votes | Off | A user's own votes are those of the person linked to the user. This also applies to administrators. |
 | Users who may vote for everyone | None | For example the user of a shared wall tablet. Only matters if the setting above is on. |
 | Fill in empty votes for | None | The meals for which everyone without an answer gets a vote. No meal turns this off. |
-| Fill in when the day is this close (days) | 5 | 0 is only today, 6 is all days. With 5, only the last day in the card can be empty. |
+| Fill in when the day is this close (days) | 5 | 0 is only today, 13 is all 14 days. With 5, today and the next five days are filled in. |
 | Vote to fill in | No | Any of the votes above. |
 
 A shared tablet needs its own Home Assistant user for this, without administrator rights and not linked to a person. Automations may always change every vote.
@@ -121,6 +127,8 @@ meal: dinner        # breakfast, lunch or dinner
 from_vote: unknown  # the vote before, unknown means no answer
 vote: p
 ```
+
+Use `date` to tell which day it is. `day` is only the name of the weekday, which can also be one in the next week.
 
 This automation sends a message when a vote for today or tomorrow changes:
 
@@ -175,7 +183,7 @@ data:
   vote: "y"         # unknown clears the vote
 ```
 
-Only today and the next six days can be changed.
+Only today and the next 13 days can be changed.
 
 ## Moving from the old card
 

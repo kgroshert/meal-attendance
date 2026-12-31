@@ -12,6 +12,8 @@ export const TEXTS = {
     unavailable: "Meal Attendance isn't available right now. Reconnecting…",
     no_people: 'No people found. Add them in Home Assistant under Settings > People.',
     meals: 'Which meals to show',
+    days: 'Days to show',
+    days_help: '1 to 14, starting today. Leave empty for 7.',
     cycle: 'Order of votes when tapping',
     cycle_help:
       'For example "yn" for only yes and no. y = yes, n = no, m = maybe, p = plus one, l = eat later, e = eat early, h = in a hurry. Leave empty for the default.',
@@ -37,6 +39,8 @@ export const TEXTS = {
     no_people:
       'Keine Personen gefunden. Lege sie in Home Assistant unter Einstellungen > Personen an.',
     meals: 'Welche Mahlzeiten gezeigt werden',
+    days: 'Anzahl der Tage',
+    days_help: '1 bis 14, ab heute. Leer lassen für 7.',
     cycle: 'Reihenfolge der Antworten beim Tippen',
     cycle_help:
       'Zum Beispiel "yn" nur für Ja und Nein. y = Ja, n = Nein, m = Vielleicht, p = Plus eins, l = Esse später, e = Esse früher, h = In Eile. Leer lassen für den Standard.',

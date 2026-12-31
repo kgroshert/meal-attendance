@@ -59,7 +59,7 @@ async def test_permissions(
     ("field", "value"),
     [
         ("date", "2026-12-19"),
-        ("date", "2026-12-27"),
+        ("date", "2027-01-03"),
         ("meal", "brunch"),
         ("person", "person.nobody"),
         ("vote", "x"),
@@ -74,8 +74,8 @@ async def test_bad_input_is_refused(hass, setup_entry, hass_storage, field, valu
 
 async def test_last_day_of_window_is_allowed(hass, setup_entry):
     entry = await setup_entry()
-    await set_vote(hass, date="2026-12-26", meal="lunch")
-    vote = entry.runtime_data.get_vote(date(2026, 12, 26), "lunch", "person.ben")
+    await set_vote(hass, date="2027-01-02", meal="lunch")
+    vote = entry.runtime_data.get_vote(date(2027, 1, 2), "lunch", "person.ben")
     assert vote == "y"
 
 

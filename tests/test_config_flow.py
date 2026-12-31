@@ -73,7 +73,7 @@ async def test_deleted_user_does_not_block_the_form(hass, setup_entry):
         {"keep_days": -1},
         {"keep_days": 366},
         {"fill_days": -1},
-        {"fill_days": 7},
+        {"fill_days": 14},
         {"fill_vote": "unknown"},
         {"fill_meals": ["supper"]},
     ],

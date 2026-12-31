@@ -3,8 +3,10 @@
 import { dayLabel, languageOf, t, weekday } from './i18n.js';
 import {
   CalendarDays,
+  DEFAULT_DAYS,
   DEFAULT_MEALS,
   Feed,
+  MAX_DAYS,
   MEALS,
   MEAL_MODES,
   UNKNOWN,
@@ -15,6 +17,7 @@ import {
   fitsInOneRow,
   nextVote,
   resolveCycle,
+  resolveDays,
   resolveMeals,
   rowsForDay,
 } from './logic.js';
@@ -44,9 +47,11 @@ const STYLE = `
   button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
   button.day { padding: 6px 6px 6px 4px; margin: -6px 0 -6px -4px; border-radius: 4px; }
   .sign { color: var(--secondary-text-color); font-weight: normal; padding-left: 3px; }
-  .vote { border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
+  .vote { --size: 24px; --mdc-icon-size: var(--size); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
   .pair { container-type: inline-size; gap: 1px; padding: 2px 4px; }
-  .pair .vote { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; --mdc-icon-size: min(24px, 36cqw); }
+  .pair .vote { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; --size: min(24px, 36cqw); }
+  /* The icon of the meal in a thin ring, as big as the circle of a vote */
+  .vote.empty ha-icon { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: calc(var(--size) * 0.83); height: calc(var(--size) * 0.83); border: calc(var(--size) * 0.067) solid; border-radius: 50%; --mdc-icon-size: calc(var(--size) * 0.48); }
   .pair .gap { flex: 0 1 34px; min-width: 0; aspect-ratio: 1; }
   .vote:active { background: var(--primary-color); }
   .vote:disabled { opacity: 0.5; cursor: not-allowed; background: var(--secondary-background-color); }
@@ -103,16 +108,21 @@ class MealAttendanceGrid extends HTMLElement {
           name: 'calendars',
           selector: { entity: { multiple: true, filter: { domain: 'calendar' } } },
         },
+        {
+          name: 'days',
+          selector: { number: { min: 1, max: MAX_DAYS, step: 1, mode: 'box' } },
+        },
         { name: 'cycle', selector: { text: {} } },
       ],
       assertConfig: (config) => {
         resolveMeals(config.meals);
         checkCalendars(config.calendars);
+        resolveDays(config.days);
         checkCycle(config.cycle);
       },
       computeLabel: (schema) => t(language, schema.name),
       computeHelper: (schema) =>
-        ['calendars', 'cycle'].includes(schema.name)
+        ['calendars', 'days', 'cycle'].includes(schema.name)
           ? t(language, `${schema.name}_help`)
           : undefined,
     };
@@ -123,6 +133,7 @@ class MealAttendanceGrid extends HTMLElement {
     checkCalendars(config.calendars);
     checkCycle(config.cycle);
     this._calendars = config.calendars ?? [];
+    this._days = resolveDays(config.days);
     this._cycle = config.cycle;
     this._update();
   }
@@ -146,7 +157,7 @@ class MealAttendanceGrid extends HTMLElement {
   }
 
   getCardSize() {
-    return 10;
+    return (this._days ?? DEFAULT_DAYS) + 3;
   }
 
   getGridOptions() {
@@ -205,9 +216,10 @@ class MealAttendanceGrid extends HTMLElement {
     const { language } = this._hass;
 
     if (this._data) {
-      if (this.isConnected) this._followCalendars();
+      const dates = this._data.dates.slice(0, this._days);
+      if (this.isConnected) this._followCalendars(dates);
       const calendar = this._calendar.result;
-      const days = this._data.dates.map((date) => {
+      const days = dates.map((date) => {
         const votes = this._dayVotes(date);
         const open = this._open.has(date);
         return { date, votes, open, ...rowsForDay(date, this._meals, votes, open, this._tapped.get(date), calendar) };
@@ -240,14 +252,14 @@ class MealAttendanceGrid extends HTMLElement {
   }
 
   /** Read the chosen calendars, but only if a meal depends on them. */
-  _followCalendars() {
+  _followCalendars(dates) {
     const needed = MEALS.some((meal) =>
       ['calendar', 'weekends_calendar'].includes(this._meals[meal]),
     );
     this._calendar.follow(
       this._hass.connection,
       needed ? this._calendars : [],
-      this._data.dates,
+      dates,
       this._hass.config.time_zone,
     );
   }
@@ -350,6 +362,7 @@ class MealAttendanceGrid extends HTMLElement {
         for (const person of this._data.people) {
           const button = this._votes.get(`${date}|${meal}|${person.id}`);
           const type = types.get(votes[meal][person.id]);
+          button.classList.toggle('empty', !type);
           button.disabled = !this._available || !person.editable;
           button.style.color = type?.color ?? '';
           button.firstChild.setAttribute('icon', type?.icon ?? MEAL_ICONS[meal]);
