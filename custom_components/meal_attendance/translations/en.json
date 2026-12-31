@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up Meal Attendance",
-        "description": "Everyone in your household can vote for the meals of the next seven days. There is nothing to configure here."
+        "description": "Everyone in your household can vote for the meals of the next 14 days. There is nothing to configure here."
       }
     },
     "abort": {
@@ -26,7 +26,7 @@
           "keep_days": "Older votes are deleted. Lowering this number deletes them right away.",
           "exempt_users": "For example the user of a shared wall tablet. Only matters if users may only change their own votes.",
           "fill_meals": "Everyone who hasn't answered gets the vote below, and can still change it. Choose no meal to turn this off.",
-          "fill_days": "0 is only today, 6 is all days. With 5, only the last day in the card can be empty."
+          "fill_days": "0 is only today, 13 is all 14 days. With 5, today and the next five days are filled in."
         }
       }
     }
@@ -36,7 +36,7 @@
       "message": "You can only change your own votes."
     },
     "date_out_of_range": {
-      "message": "You can only vote for today and the next six days."
+      "message": "You can only vote for today and the next 13 days."
     },
     "unknown_person": {
       "message": "This person does not exist in Home Assistant."
@@ -55,7 +55,7 @@
       "fields": {
         "date": {
           "name": "Date",
-          "description": "Today or one of the next six days."
+          "description": "Today or one of the next 13 days."
         },
         "meal": {
           "name": "Meal",

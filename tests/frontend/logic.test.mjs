@@ -331,6 +331,6 @@ test('days setting', () => {
   assert.equal(resolveDays(undefined), 7);
   assert.equal(resolveDays(null), 7);
   assert.equal(resolveDays(1), 1);
-  assert.equal(resolveDays(7), 7);
-  for (const wrong of [0, 8, 2.5, '3']) assert.throws(() => resolveDays(wrong), /days/);
+  assert.equal(resolveDays(14), 14);
+  for (const wrong of [0, 15, 2.5, '3']) assert.throws(() => resolveDays(wrong), /days/);
 });

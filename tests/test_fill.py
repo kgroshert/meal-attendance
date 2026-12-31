@@ -15,7 +15,7 @@ ON = {"fill_meals": ["breakfast", "dinner"], "fill_days": 5, "fill_vote": "n"}
 
 def votes(manager, meal: str, person_id: str = "person.anna") -> str:
     """Return the votes of the next seven days, with a dot for no answer."""
-    codes = [manager.get_vote(day, meal, person_id) for day in manager.dates]
+    codes = [manager.get_vote(day, meal, person_id) for day in manager.dates[:7]]
     return "".join("." if code == "unknown" else code for code in codes)
 
 
@@ -42,6 +42,12 @@ async def test_fills_near_days(hass, setup_entry, days, vote, expected):
         assert votes(manager, "breakfast", person_id) == expected
         assert votes(manager, "dinner", person_id) == expected
     assert votes(manager, "lunch") == "......."
+
+
+async def test_fills_all_days(hass, setup_entry):
+    manager = (await setup_entry(**{**ON, "fill_days": 13})).runtime_data
+    filled = [manager.votes_for(day, "dinner") for day in manager.dates]
+    assert filled == [{"person.anna": "n", "person.ben": "n"}] * 14
 
 
 async def test_new_day_is_filled(hass, setup_entry, freezer):

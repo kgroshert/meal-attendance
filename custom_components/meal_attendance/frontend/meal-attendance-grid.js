@@ -3,6 +3,7 @@
 import { dayLabel, languageOf, t, weekday } from './i18n.js';
 import {
   CalendarDays,
+  DEFAULT_DAYS,
   DEFAULT_MEALS,
   Feed,
   MAX_DAYS,
@@ -157,7 +158,7 @@ class MealAttendanceGrid extends HTMLElement {
   }
 
   getCardSize() {
-    return (this._days ?? MAX_DAYS) + 3;
+    return (this._days ?? DEFAULT_DAYS) + 3;
   }
 
   getGridOptions() {
@@ -216,9 +217,10 @@ class MealAttendanceGrid extends HTMLElement {
     const { language } = this._hass;
 
     if (this._data) {
-      if (this.isConnected) this._followCalendars();
+      const dates = this._data.dates.slice(0, this._days);
+      if (this.isConnected) this._followCalendars(dates);
       const calendar = this._calendar.result;
-      const days = this._data.dates.slice(0, this._days).map((date) => {
+      const days = dates.map((date) => {
         const votes = this._dayVotes(date);
         const open = this._open.has(date);
         return { date, votes, open, ...rowsForDay(date, this._meals, votes, open, this._tapped.get(date), calendar) };
@@ -251,14 +253,14 @@ class MealAttendanceGrid extends HTMLElement {
   }
 
   /** Read the chosen calendars, but only if a meal depends on them. */
-  _followCalendars() {
+  _followCalendars(dates) {
     const needed = MEALS.some((meal) =>
       ['calendar', 'weekends_calendar'].includes(this._meals[meal]),
     );
     this._calendar.follow(
       this._hass.connection,
       needed ? this._calendars : [],
-      this._data.dates,
+      dates,
       this._hass.config.time_zone,
     );
   }

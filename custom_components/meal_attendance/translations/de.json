@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Meal Attendance einrichten",
-        "description": "Alle im Haushalt können für die Mahlzeiten der nächsten sieben Tage abstimmen. Hier gibt es nichts einzustellen."
+        "description": "Alle im Haushalt können für die Mahlzeiten der nächsten 14 Tage abstimmen. Hier gibt es nichts einzustellen."
       }
     },
     "abort": {
@@ -26,7 +26,7 @@
           "keep_days": "Ältere Einträge werden gelöscht. Wenn du die Zahl verringerst, geschieht das sofort.",
           "exempt_users": "Zum Beispiel der Benutzer eines gemeinsamen Wandtablets. Nur von Bedeutung, wenn Benutzer nur eigene Einträge ändern dürfen.",
           "fill_meals": "Wer noch nicht geantwortet hat, bekommt die Antwort unten und kann sie weiterhin ändern. Wähle keine Mahlzeit, um das auszuschalten.",
-          "fill_days": "0 ist nur heute, 6 sind alle Tage. Bei 5 kann nur der letzte Tag in der Karte leer sein."
+          "fill_days": "0 ist nur heute, 13 sind alle 14 Tage. Bei 5 werden heute und die nächsten fünf Tage ausgefüllt."
         }
       }
     }
@@ -36,7 +36,7 @@
       "message": "Du kannst nur deine eigenen Einträge ändern."
     },
     "date_out_of_range": {
-      "message": "Du kannst nur für heute und die nächsten sechs Tage abstimmen."
+      "message": "Du kannst nur für heute und die nächsten 13 Tage abstimmen."
     },
     "unknown_person": {
       "message": "Diese Person gibt es in Home Assistant nicht."
@@ -55,7 +55,7 @@
       "fields": {
         "date": {
           "name": "Datum",
-          "description": "Heute oder einer der nächsten sechs Tage."
+          "description": "Heute oder einer der nächsten 13 Tage."
         },
         "meal": {
           "name": "Mahlzeit",

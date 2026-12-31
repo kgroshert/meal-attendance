@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- New card setting for the number of days to show, from 1 to 7.
+- Votes are possible for 14 days instead of seven.
+- New card setting for the number of days to show, from 1 to 14. The default stays 7.
+- Empty votes can be filled in up to 13 days ahead.
 - The grey meal icons in empty votes are 20% smaller.
 
 ## 0.1.0-beta.6 (2026-12-31)

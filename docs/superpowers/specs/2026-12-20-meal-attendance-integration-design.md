@@ -65,10 +65,10 @@ A vote is stored per date, meal and person:
 - Each vote is stored as an object, so details such as a number of guests can be added without converting old data. The storage file has a version number for changes that do need converting.
 - Storage uses Home Assistant's own storage helper and is included in backups.
 - "Today" follows Home Assistant's time zone, not the browser's.
-- Voting is possible for today and the next six days.
+- Voting is possible for today and the next 13 days (six until the sixth beta).
 - **Keep past votes for (days)** is a setting under the integration's **Configure** button. The default is 30. Allowed are 0 to 365 **(proposal)**; 0 deletes a day's votes as soon as the day is over.
 - Older votes are deleted at midnight, at startup and when the setting is changed, so a missed midnight is caught up. Lowering the number therefore deletes votes right away, and the settings dialog says so.
-- Added after the fourth beta: **Fill in empty votes for** (meals, default none, which is off), **Fill in when the day is this close (days)** (0 to 6, default 5) and **Vote to fill in** (default `n`). Runs at startup, after changing the settings and every hour. Cleared votes are not filled in right away, because tapping past the last vote would then never reach the first one. Filling in fires no event.
+- Added after the fourth beta: **Fill in empty votes for** (meals, default none, which is off), **Fill in when the day is this close (days)** (0 to 13, default 5; 0 to 6 until the sixth beta) and **Vote to fill in** (default `n`). Runs at startup, after changing the settings and every hour. Cleared votes are not filled in right away, because tapping past the last vote would then never reach the first one. Filling in fires no event.
 - Past votes can't be changed and don't appear in the card. They can't show up as next week's votes, because every vote has its date.
 - Every day can hold votes for `breakfast`, `lunch` and `dinner`.
 - People are all `person` entities. New people appear without a reload. Votes of a removed person are ignored.
@@ -125,7 +125,7 @@ Fri 25.12. −
   - `+` only remains for `auto` on cards with three meals, where nothing else would reach the meal.
   - Empty votes show the icon of their meal in grey. This replaces the icons below the date.
   - Considered instead: the setting in the integration, for all cards at once. It stays in the card so that a phone and a wall tablet can differ.
-- Added after the sixth beta: the card setting `days` (1 to 7, default 7) shows fewer days. Seven is the most, as votes exist only for today and the next six days.
+- Added after the sixth beta: the card setting `days` (1 to 14, default 7) sets how many days are shown. 14 is the most, as votes exist only for today and the next 13 days.
 - `hide` is about display only. The action, event and sensors always support all three meals.
 - If all three meals are on `hide`, the card shows a configuration error.
 
@@ -133,7 +133,7 @@ Fri 25.12. −
 
 | Field | Values |
 | --- | --- |
-| `date` | Today to six days ahead |
+| `date` | Today to 13 days ahead |
 | `meal` | `breakfast`, `lunch` or `dinner`, on any day |
 | `person` | A `person` entity |
 | `vote` | `y`, `n`, `m`, `p`, `l`, `e`, `h`, or `unknown` to clear |

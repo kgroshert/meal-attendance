@@ -2,7 +2,8 @@
 
 export const UNKNOWN = 'unknown';
 const NO = 'n';
-export const MAX_DAYS = 7; // As many as the integration sends
+export const MAX_DAYS = 14; // As many as the integration sends
+export const DEFAULT_DAYS = 7;
 export const MEALS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_MODES = [
   'show',
@@ -107,9 +108,9 @@ export function rowsForDay(
   return { rows, canExpand };
 }
 
-/** Return how many days to show, which is all of them by default. */
+/** Return how many days to show. */
 export function resolveDays(days) {
-  if (days === undefined || days === null) return MAX_DAYS;
+  if (days === undefined || days === null) return DEFAULT_DAYS;
   if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
     throw new Error(`"days" must be a whole number from 1 to ${MAX_DAYS}.`);
   }

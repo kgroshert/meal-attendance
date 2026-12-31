@@ -7,7 +7,7 @@ DOMAIN: Final = "meal_attendance"
 
 MEALS: Final = ("breakfast", "lunch", "dinner")
 UNKNOWN: Final = "unknown"
-WINDOW_DAYS: Final = 7
+WINDOW_DAYS: Final = 14
 ANNOUNCE_DELAY: Final = 5
 EVENT_VOTE_CHANGED: Final = "meal_vote_changed"
 
