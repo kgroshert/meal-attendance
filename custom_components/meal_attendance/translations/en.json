@@ -17,11 +17,16 @@
         "data": {
           "keep_days": "Keep past votes for (days)",
           "restrict_editing": "Users may only change their own votes",
-          "exempt_users": "Users who may vote for everyone"
+          "exempt_users": "Users who may vote for everyone",
+          "fill_meals": "Fill in empty votes for",
+          "fill_days": "Fill in when the day is this close (days)",
+          "fill_vote": "Vote to fill in"
         },
         "data_description": {
           "keep_days": "Older votes are deleted. Lowering this number deletes them right away.",
-          "exempt_users": "For example the user of a shared wall tablet. Only matters if users may only change their own votes."
+          "exempt_users": "For example the user of a shared wall tablet. Only matters if users may only change their own votes.",
+          "fill_meals": "Everyone who hasn't answered gets the vote below, and can still change it. Choose no meal to turn this off.",
+          "fill_days": "0 is only today, 6 is all days. With 5, only the last day in the card can be empty."
         }
       }
     }

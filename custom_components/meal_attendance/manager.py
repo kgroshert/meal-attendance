@@ -20,7 +20,17 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_KEEP_DAYS, DEFAULT_OPTIONS, DOMAIN, UNKNOWN, VOTES, WINDOW_DAYS
+from .const import (
+    CONF_FILL_DAYS,
+    CONF_FILL_MEALS,
+    CONF_FILL_VOTE,
+    CONF_KEEP_DAYS,
+    DEFAULT_OPTIONS,
+    DOMAIN,
+    UNKNOWN,
+    VOTES,
+    WINDOW_DAYS,
+)
 
 STORAGE_VERSION = 1
 
@@ -73,11 +83,9 @@ class MealAttendanceManager:
     async def async_load(self) -> None:
         """Load the votes and follow people and midnight."""
         self._votes = await self._async_read()
-        try:
-            await self._async_clean_up()
-        except HomeAssistantError:
-            _LOGGER.warning("Old votes could not be deleted. Trying again tomorrow")
         self.people = self._read_people()
+        await self._async_maintain()
+        self.people = self._read_people()  # They can change while saving
         people = async_track_state_change_filtered(
             self.hass,
             TrackStates(False, set(), {PERSON_DOMAIN}),
@@ -192,24 +200,54 @@ class MealAttendanceManager:
             )
         self._votes = votes
 
-    async def _async_clean_up(self) -> None:
-        """Delete votes that are older than the settings allow."""
-        keep_days = self.entry.options.get(
-            CONF_KEEP_DAYS, DEFAULT_OPTIONS[CONF_KEEP_DAYS]
-        )
-        oldest = (self.today - timedelta(days=keep_days)).isoformat()
-        votes = {day: meals for day, meals in self._votes.items() if day >= oldest}
-        if votes != self._votes:
+    async def _async_maintain(self) -> bool:
+        """Delete old votes and fill in empty ones. Return if something changed."""
+        votes = deepcopy(self._votes)
+        self._delete_old(votes)
+        self._fill_empty(votes)
+        if votes == self._votes:
+            return False
+        try:
             await self._async_save(votes)
+        except HomeAssistantError:
+            _LOGGER.warning(
+                "Old votes could not be deleted or empty ones not filled in. "
+                "Trying again within an hour"
+            )
+            return False
+        return True
+
+    def _delete_old(self, votes: Votes) -> None:
+        """Delete votes that are older than the settings allow."""
+        keep_days = self._option(CONF_KEEP_DAYS)
+        oldest = (self.today - timedelta(days=keep_days)).isoformat()
+        for day in [day for day in votes if day < oldest]:
+            del votes[day]
+
+    def _fill_empty(self, votes: Votes) -> None:
+        """Give everyone without an answer the chosen vote on the next days."""
+        vote = self._option(CONF_FILL_VOTE)
+        for day in self.dates[: self._option(CONF_FILL_DAYS) + 1]:
+            for meal in self._option(CONF_FILL_MEALS):
+                for person in self.people:
+                    if self.get_vote(day, meal, person.id) == UNKNOWN:
+                        meals = votes.setdefault(day.isoformat(), {})
+                        meals.setdefault(meal, {})[person.id] = {"vote": vote}
+
+    def _option(self, key: str) -> Any:
+        return self.entry.options.get(key, DEFAULT_OPTIONS[key])
 
     async def _async_handle_hour(self, _now: datetime) -> None:
-        if self._day == self.today:
-            return
+        """Look for a new day, and for votes that were cleared since the last hour.
+
+        Cleared votes are not filled in right away. Otherwise, tapping through the
+        votes would jump from the last one to the filled in one.
+        """
+        new_day = self._day != self.today
         self._day = self.today
-        try:
-            async with self._lock:
-                await self._async_clean_up()
-        finally:
+        async with self._lock:
+            changed = await self._async_maintain()
+        if new_day or changed:
             self._notify()
 
     def _read_people(self) -> list[Person]:

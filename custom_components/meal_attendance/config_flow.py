@@ -18,15 +18,34 @@ from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
+    SelectSelectorMode,
 )
 
 from .const import (
     CONF_EXEMPT_USERS,
+    CONF_FILL_DAYS,
+    CONF_FILL_MEALS,
+    CONF_FILL_VOTE,
     CONF_KEEP_DAYS,
     CONF_RESTRICT,
     DEFAULT_OPTIONS,
     DOMAIN,
+    MEALS,
+    VOTES,
+    WINDOW_DAYS,
 )
+
+
+def _days(highest: int) -> vol.All:
+    """Return a field for a whole number of days."""
+    return vol.All(
+        NumberSelector(
+            NumberSelectorConfig(
+                min=0, max=highest, step=1, mode=NumberSelectorMode.BOX
+            )
+        ),
+        vol.Coerce(int),
+    )
 
 
 class MealAttendanceConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -73,14 +92,7 @@ class MealAttendanceOptionsFlow(OptionsFlowWithReload):
                 {
                     vol.Required(
                         CONF_KEEP_DAYS, default=options[CONF_KEEP_DAYS]
-                    ): vol.All(
-                        NumberSelector(
-                            NumberSelectorConfig(
-                                min=0, max=365, step=1, mode=NumberSelectorMode.BOX
-                            )
-                        ),
-                        vol.Coerce(int),
-                    ),
+                    ): _days(365),
                     vol.Required(
                         CONF_RESTRICT, default=options[CONF_RESTRICT]
                     ): BooleanSelector(),
@@ -98,6 +110,28 @@ class MealAttendanceOptionsFlow(OptionsFlowWithReload):
                                 SelectOptionDict(value=user_id, label=name)
                                 for user_id, name in users.items()
                             ],
+                        )
+                    ),
+                    vol.Required(
+                        CONF_FILL_MEALS, default=options[CONF_FILL_MEALS]
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            multiple=True,
+                            mode=SelectSelectorMode.LIST,
+                            options=list(MEALS),
+                            translation_key="meal",
+                        )
+                    ),
+                    vol.Required(
+                        CONF_FILL_DAYS, default=options[CONF_FILL_DAYS]
+                    ): _days(WINDOW_DAYS - 1),
+                    vol.Required(
+                        CONF_FILL_VOTE, default=options[CONF_FILL_VOTE]
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            mode=SelectSelectorMode.DROPDOWN,
+                            options=list(VOTES),
+                            translation_key="vote",
                         )
                     ),
                 }

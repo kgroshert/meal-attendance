@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.5 (2026-12-30)
+
+- New optional settings to fill in empty votes when a day gets close, for example with "no" five days ahead. Off by default.
+
 ## 0.1.0-beta.4 (2026-12-20)
 
 - Thin lines separate the people.

@@ -17,11 +17,16 @@
         "data": {
           "keep_days": "Vergangene Einträge aufbewahren (Tage)",
           "restrict_editing": "Benutzer dürfen nur eigene Einträge ändern",
-          "exempt_users": "Benutzer, die für alle abstimmen dürfen"
+          "exempt_users": "Benutzer, die für alle abstimmen dürfen",
+          "fill_meals": "Leere Einträge ausfüllen für",
+          "fill_days": "Ausfüllen, wenn der Tag so nah ist (Tage)",
+          "fill_vote": "Ausfüllen mit"
         },
         "data_description": {
           "keep_days": "Ältere Einträge werden gelöscht. Wenn du die Zahl verringerst, geschieht das sofort.",
-          "exempt_users": "Zum Beispiel der Benutzer eines gemeinsamen Wandtablets. Nur von Bedeutung, wenn Benutzer nur eigene Einträge ändern dürfen."
+          "exempt_users": "Zum Beispiel der Benutzer eines gemeinsamen Wandtablets. Nur von Bedeutung, wenn Benutzer nur eigene Einträge ändern dürfen.",
+          "fill_meals": "Wer noch nicht geantwortet hat, bekommt die Antwort unten und kann sie weiterhin ändern. Wähle keine Mahlzeit, um das auszuschalten.",
+          "fill_days": "0 ist nur heute, 6 sind alle Tage. Bei 5 kann nur der letzte Tag in der Karte leer sein."
         }
       }
     }

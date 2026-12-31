@@ -68,6 +68,7 @@ A vote is stored per date, meal and person:
 - Voting is possible for today and the next six days.
 - **Keep past votes for (days)** is a setting under the integration's **Configure** button. The default is 30. Allowed are 0 to 365 **(proposal)**; 0 deletes a day's votes as soon as the day is over.
 - Older votes are deleted at midnight, at startup and when the setting is changed, so a missed midnight is caught up. Lowering the number therefore deletes votes right away, and the settings dialog says so.
+- Added after the fourth beta: **Fill in empty votes for** (meals, default none, which is off), **Fill in when the day is this close (days)** (0 to 6, default 5) and **Vote to fill in** (default `n`). Runs at startup, after changing the settings and every hour. Cleared votes are not filled in right away, because tapping past the last vote would then never reach the first one. Filling in fires no event.
 - Past votes can't be changed and don't appear in the card. They can't show up as next week's votes, because every vote has its date.
 - Every day can hold votes for `breakfast`, `lunch` and `dinner`.
 - People are all `person` entities. New people appear without a reload. Votes of a removed person are ignored.
