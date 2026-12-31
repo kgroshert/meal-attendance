@@ -2,12 +2,14 @@
 
 import { dayLabel, languageOf, t, weekday } from './i18n.js';
 import {
+  CalendarDays,
   DEFAULT_MEALS,
   Feed,
   MEALS,
   MEAL_MODES,
   UNKNOWN,
   VoteQueue,
+  checkCalendars,
   checkCycle,
   columnNames,
   fitsInOneRow,
@@ -45,7 +47,7 @@ const STYLE = `
   .vote { border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
   .pair { container-type: inline-size; gap: 1px; padding: 2px 4px; }
   .pair .vote { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; --mdc-icon-size: min(24px, 36cqw); }
-  .icons { display: flex; align-items: center; gap: 6px; height: 18px; --mdc-icon-size: 14px; }
+  .pair .gap { flex: 0 1 34px; min-width: 0; aspect-ratio: 1; }
   .vote:active { background: var(--primary-color); }
   .vote:disabled { opacity: 0.5; cursor: not-allowed; background: var(--secondary-background-color); }
   .message { color: var(--secondary-text-color); padding: 8px 4px 0; }
@@ -72,6 +74,7 @@ class MealAttendanceGrid extends HTMLElement {
       // Home Assistant has already shown the message
       () => {},
     );
+    this._calendar = new CalendarDays(() => this._update());
     const root = this.attachShadow({ mode: 'open' });
     this._card = document.createElement('ha-card');
     root.append(element('style', '', STYLE), this._card);
@@ -96,21 +99,30 @@ class MealAttendanceGrid extends HTMLElement {
             selector: { select: { mode: 'dropdown', options } },
           })),
         },
+        {
+          name: 'calendars',
+          selector: { entity: { multiple: true, filter: { domain: 'calendar' } } },
+        },
         { name: 'cycle', selector: { text: {} } },
       ],
       assertConfig: (config) => {
         resolveMeals(config.meals);
+        checkCalendars(config.calendars);
         checkCycle(config.cycle);
       },
       computeLabel: (schema) => t(language, schema.name),
       computeHelper: (schema) =>
-        schema.name === 'cycle' ? t(language, 'cycle_help') : undefined,
+        ['calendars', 'cycle'].includes(schema.name)
+          ? t(language, `${schema.name}_help`)
+          : undefined,
     };
   }
 
   setConfig(config) {
     this._meals = resolveMeals(config.meals);
+    checkCalendars(config.calendars);
     checkCycle(config.cycle);
+    this._calendars = config.calendars ?? [];
     this._cycle = config.cycle;
     this._update();
   }
@@ -129,6 +141,7 @@ class MealAttendanceGrid extends HTMLElement {
   disconnectedCallback() {
     this._feed?.stop();
     this._feed = undefined;
+    this._calendar.stop();
     this._tapped.clear();
   }
 
@@ -192,10 +205,12 @@ class MealAttendanceGrid extends HTMLElement {
     const { language } = this._hass;
 
     if (this._data) {
+      if (this.isConnected) this._followCalendars();
+      const calendar = this._calendar.result;
       const days = this._data.dates.map((date) => {
         const votes = this._dayVotes(date);
         const open = this._open.has(date);
-        return { date, votes, open, ...rowsForDay(date, this._meals, votes, open, this._tapped.get(date)) };
+        return { date, votes, open, ...rowsForDay(date, this._meals, votes, open, this._tapped.get(date), calendar) };
       });
       const layout = JSON.stringify([
         languageOf(language),
@@ -222,6 +237,19 @@ class MealAttendanceGrid extends HTMLElement {
         this._card.append(this._message);
       }
     }
+  }
+
+  /** Read the chosen calendars, but only if a meal depends on them. */
+  _followCalendars() {
+    const needed = MEALS.some((meal) =>
+      ['calendar', 'weekends_calendar'].includes(this._meals[meal]),
+    );
+    this._calendar.follow(
+      this._hass.connection,
+      needed ? this._calendars : [],
+      this._data.dates,
+      this._hass.config.time_zone,
+    );
   }
 
   /** Create all rows. Names are set as text, never as HTML. */
@@ -256,25 +284,30 @@ class MealAttendanceGrid extends HTMLElement {
   _buildDay(grid, { date, rows, open, canExpand }, people, language) {
     const dayNumber = new Date(`${date}T00:00:00Z`).getUTCDay();
     const weekend = dayNumber === 0 || dayNumber === 6 ? ' weekend' : '';
-    // With only "auto" meals a day can have no row, but it still needs its date
+    const visible = rows.map(({ meal }) => meal);
     let shown = rows.map(({ meal, extra }) => ({ meals: [meal], extra }));
-    if (!rows.length) shown = [{ meals: [] }];
-    else if (!open && fitsInOneRow(this._meals)) {
-      shown = [{ meals: rows.map(({ meal }) => meal) }];
+    if (fitsInOneRow(this._meals)) {
+      // Both keep their place, also on days when one of them isn't shown
+      shown = [{ meals: MEALS.filter((meal) => this._meals[meal] !== 'hide') }];
+    } else if (!rows.length) {
+      shown = [{ meals: [] }]; // The day still needs its date
     }
 
     shown.forEach(({ meals, extra }, index) => {
       const pair = meals.length > 1;
       const label = element('div', `label${weekend}${extra ? ' extra' : ''}`);
       if (index === 0) label.append(this._buildDate(date, open, canExpand, language));
-      if (pair) label.append(this._buildMealIcons(meals, language));
-      else if (meals.length) label.append(element('span', 'meal', t(language, meals[0])));
+      if (!pair && meals.length) label.append(element('span', 'meal', t(language, meals[0])));
       grid.append(label);
 
       people.forEach((person, column) => {
         const divided = column ? ' divided' : '';
         const cell = element('div', `cell${weekend}${pair ? ' pair' : ''}${divided}`);
         for (const meal of meals) {
+          if (!visible.includes(meal)) {
+            cell.append(element('span', 'gap'));
+            continue;
+          }
           const button = element('button', 'vote');
           button.type = 'button';
           button.dataset.key = `${date}|${meal}|${person.id}`;
@@ -288,19 +321,6 @@ class MealAttendanceGrid extends HTMLElement {
     });
   }
 
-  /** Show which of two votes in a row belongs to which meal. */
-  _buildMealIcons(meals, language) {
-    const icons = element('span', 'meal icons');
-    icons.title = meals.map((meal) => t(language, meal)).join(', ');
-    icons.setAttribute('aria-hidden', 'true'); // Each button says its meal
-    for (const meal of meals) {
-      const icon = document.createElement('ha-icon');
-      icon.setAttribute('icon', MEAL_ICONS[meal]);
-      icons.append(icon);
-    }
-    return icons;
-  }
-
   _buildDate(date, open, canExpand, language) {
     const label = dayLabel(language, date);
     if (!canExpand) return element('span', 'day', label);
@@ -308,12 +328,9 @@ class MealAttendanceGrid extends HTMLElement {
     button.type = 'button';
     button.dataset.key = date;
     button.setAttribute('aria-expanded', String(open));
-    const [openText, closeText] = fitsInOneRow(this._meals)
-      ? ['split', 'join']
-      : ['more', 'less'];
     button.setAttribute(
       'aria-label',
-      t(language, open ? closeText : openText, { day: weekday(language, date) }),
+      t(language, open ? 'less' : 'more', { day: weekday(language, date) }),
     );
     button.append(element('span', 'sign', open ? '−' : '+'));
     button.addEventListener('click', () => {
@@ -335,7 +352,7 @@ class MealAttendanceGrid extends HTMLElement {
           const type = types.get(votes[meal][person.id]);
           button.disabled = !this._available || !person.editable;
           button.style.color = type?.color ?? '';
-          button.firstChild.setAttribute('icon', type?.icon ?? 'mdi:circle-outline');
+          button.firstChild.setAttribute('icon', type?.icon ?? MEAL_ICONS[meal]);
           button.setAttribute(
             'aria-label',
             t(language, 'cell', {

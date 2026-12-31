@@ -50,15 +50,33 @@ meals:
 | Value | The meal is shown |
 | --- | --- |
 | `show` | Always |
+| `weekends` | On Saturdays and Sundays |
+| `calendar` | On days with an entry in one of the `calendars` |
+| `weekends_calendar` | On weekends and on days with an entry |
 | `auto` | Only as much as needed, see below |
 | `hide` | Never, even if there are votes |
 
-What `auto` does depends on how many meals the card uses:
+If the card uses two meals, both votes are next to each other in one row, unless both meals are set to `show`. On days when one of them isn't shown, its place stays empty. A vote that is still empty shows the icon of its meal.
 
-- **Two meals**, like the defaults: both votes are next to each other in one row. Small icons below the date show which is which. Tap the date with the `+` to give each meal its own row.
-- **All three meals:** meals set to `auto` get a row on weekends and when someone has voted on them. On other days, tap the date with the `+` to vote on them.
+If someone votes anything but "no" on a meal, it is shown that day, whatever the day (except with `hide`). "No" doesn't count, because it can be [filled in automatically](#filling-in-empty-votes).
 
-To always have one row per meal, set them all to `show`.
+`auto` shows the meal every day if the card uses two meals. With all three, the meal gets a row on weekends and when someone has voted on it. On other days, tap the date with the `+` to vote on it.
+
+### Breakfast on weekends and holidays
+
+```yaml
+type: custom:meal-attendance-grid
+meals:
+  breakfast: weekends_calendar
+  lunch: hide
+  dinner: show
+calendars:
+  - calendar.germany_bw
+```
+
+You can choose several calendars. Every entry counts, whatever its name or time, so use a calendar that has nothing but the days you want. For public holidays, add Home Assistant's **Holiday** integration, which creates such a calendar for your country and region.
+
+If a calendar can't be read, the card shows the meal every day until it can.
 
 `cycle` changes the votes and their order when tapping, for example `cycle: yn` for only yes and no. The default is `ynmpleh`, which is all votes in the order of the table above.
 

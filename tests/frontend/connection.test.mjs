@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { Feed } from '../../custom_components/meal_attendance/frontend/logic.js';
+import { CalendarDays, Feed } from '../../custom_components/meal_attendance/frontend/logic.js';
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -136,4 +136,107 @@ test('stop before subscribing finished', async (context) => {
   await settle();
   assert.equal(connection.last.active, false);
   assert.deepEqual(received, []);
+});
+
+const WEEK = ['2026-12-31', '2027-01-01', '2027-01-02'];
+const NEW_YEAR = { events: [{ start: '2027-01-01', end: '2027-01-02' }] };
+
+function createCalendars(context, ids = ['calendar.a', 'calendar.b']) {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const connection = new FakeConnection();
+  let changes = 0;
+  const calendars = new CalendarDays(() => {
+    changes += 1;
+  });
+  calendars.follow(connection, ids, WEEK, 'Europe/Berlin');
+  return { connection, calendars, changes: () => changes };
+}
+
+test('calendars are combined', async (context) => {
+  const { connection, calendars, changes } = createCalendars(context);
+  assert.deepEqual(
+    connection.subscriptions.map(({ message }) => message),
+    ['calendar.a', 'calendar.b'].map((entity_id) => ({
+      type: 'calendar/event/subscribe',
+      entity_id,
+      start: '2026-12-31T00:00:00',
+      end: '2027-01-03T00:00:00',
+    })),
+  );
+  const [a, b] = connection.subscriptions;
+  a.accept();
+  b.accept();
+  a.callback(NEW_YEAR);
+  b.callback({ events: [{ start: '2026-12-31', end: '2027-01-01' }] });
+  await settle();
+  assert.deepEqual([...calendars.result.days].sort(), ['2026-12-31', '2027-01-01']);
+  assert.equal(calendars.result.readable, true);
+  assert.equal(changes(), 2);
+});
+
+test('following the same calendars again changes nothing', (context) => {
+  const { connection, calendars } = createCalendars(context);
+  calendars.follow(connection, ['calendar.a', 'calendar.b'], [...WEEK], 'Europe/Berlin');
+  assert.equal(connection.subscriptions.length, 2);
+});
+
+test('a new day asks for the new days', async (context) => {
+  const { connection, calendars } = createCalendars(context, ['calendar.a']);
+  connection.last.accept();
+  connection.last.callback(NEW_YEAR);
+  await settle();
+  const days = ['2027-01-01', '2027-01-02', '2027-01-03'];
+  calendars.follow(connection, ['calendar.a'], days, 'Europe/Berlin');
+  await settle();
+  assert.equal(connection.subscriptions[0].active, false);
+  assert.equal(connection.last.message.start, '2027-01-01T00:00:00');
+  // Until the answer is there, the known days stay
+  assert.deepEqual([...calendars.result.days], ['2027-01-01']);
+});
+
+test('an unreadable calendar is tried again', async (context) => {
+  const { connection, calendars } = createCalendars(context, ['calendar.a']);
+  assert.equal(calendars.result.readable, true);
+  connection.last.reject({ code: 'not_found' });
+  await settle();
+  assert.equal(calendars.result.readable, false);
+  context.mock.timers.tick(60000);
+  assert.equal(connection.subscriptions.length, 2);
+  connection.last.accept();
+  connection.last.callback({ events: null });
+  await settle();
+  assert.equal(calendars.result.readable, false);
+  connection.last.callback(NEW_YEAR);
+  assert.equal(calendars.result.readable, true);
+  assert.deepEqual([...calendars.result.days], ['2027-01-01']);
+});
+
+test('calendars are read again after a restart', async (context) => {
+  const { connection, calendars } = createCalendars(context, ['calendar.a']);
+  connection.last.accept();
+  connection.last.callback(NEW_YEAR);
+  await settle();
+  connection.fire('ready');
+  assert.equal(connection.subscriptions.length, 2);
+  // The old one belongs to the old connection
+  assert.equal(connection.subscriptions[0].active, true);
+  assert.deepEqual([...calendars.result.days], ['2027-01-01']);
+});
+
+test('stop ends the calendars', async (context) => {
+  const { connection, calendars } = createCalendars(context, ['calendar.a']);
+  connection.last.accept();
+  await settle();
+  calendars.stop();
+  await settle();
+  assert.equal(connection.last.active, false);
+  connection.fire('ready');
+  context.mock.timers.tick(120000);
+  assert.equal(connection.subscriptions.length, 1);
+});
+
+test('no calendars need no subscription', (context) => {
+  const { connection, calendars } = createCalendars(context, []);
+  assert.equal(connection.subscriptions.length, 0);
+  assert.deepEqual(calendars.result, { days: new Set(), readable: true });
 });

@@ -27,7 +27,7 @@ A custom integration takes over storage, rules and events. The card only display
 
 - Meal planning, recipes or shopping lists.
 - Meals other than breakfast, lunch and dinner.
-- Detecting holidays automatically.
+- Detecting holidays automatically. (Since the sixth beta, the card can use a holiday calendar.)
 - Showing or editing past days in the card. Their votes are kept for a while (see Data), but only in storage.
 - Hiding votes. Every logged-in user can see all votes.
 
@@ -117,6 +117,14 @@ Fri 25.12. −
 - The first vote also sends the usual event, so the notification tells others that an extra meal is planned, as long as the automation covers that day.
 - A day has a `+` only if an `auto` meal is hidden on it, or if it is in one row as described next.
 - Added after the first beta: if a card uses exactly two meals and at least one is on `auto`, every day shows both votes next to each other in one row (the second beta did this on weekdays only), whether or not someone has voted. `+` gives each meal its own row, `−` joins them again.
+- Added after the fifth beta, and replaces what is written above where it differs:
+  - New values `weekends`, `calendar` and `weekends_calendar`, plus the card setting `calendars` (a list). A day counts if any of the calendars has an entry on it. The card subscribes to the calendars itself, so the integration is not involved.
+  - Any vote but "no" makes such a meal appear for everyone. "No" doesn't, because it can be filled in automatically. This now also applies to `auto`. Filling in ignores whether a meal is shown.
+  - If a calendar can't be read, the meal is shown, so that nobody misses it.
+  - Two meals share a row unless both are on `show`. There is no `+` or `−` in this layout anymore. A meal that isn't shown leaves its place empty, so the other one stays where it is.
+  - `+` only remains for `auto` on cards with three meals, where nothing else would reach the meal.
+  - Empty votes show the icon of their meal in grey. This replaces the icons below the date.
+  - Considered instead: the setting in the integration, for all cards at once. It stays in the card so that a phone and a wall tablet can differ.
 - `hide` is about display only. The action, event and sensors always support all three meals.
 - If all three meals are on `hide`, the card shows a configuration error.
 
