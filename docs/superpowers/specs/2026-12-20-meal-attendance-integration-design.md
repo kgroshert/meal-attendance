@@ -125,6 +125,7 @@ Fri 25.12. −
   - `+` only remains for `auto` on cards with three meals, where nothing else would reach the meal.
   - Empty votes show the icon of their meal in grey. This replaces the icons below the date.
   - Considered instead: the setting in the integration, for all cards at once. It stays in the card so that a phone and a wall tablet can differ.
+- Added after the sixth beta: the card setting `days` (1 to 7, default 7) shows fewer days. Seven is the most, as votes exist only for today and the next six days.
 - `hide` is about display only. The action, event and sensors always support all three meals.
 - If all three meals are on `hide`, the card shows a configuration error.
 

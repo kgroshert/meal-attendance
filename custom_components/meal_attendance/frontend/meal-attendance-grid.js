@@ -5,6 +5,7 @@ import {
   CalendarDays,
   DEFAULT_MEALS,
   Feed,
+  MAX_DAYS,
   MEALS,
   MEAL_MODES,
   UNKNOWN,
@@ -15,6 +16,7 @@ import {
   fitsInOneRow,
   nextVote,
   resolveCycle,
+  resolveDays,
   resolveMeals,
   rowsForDay,
 } from './logic.js';
@@ -47,6 +49,9 @@ const STYLE = `
   .vote { border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: var(--secondary-background-color); color: var(--disabled-text-color, grey); transition: background 0.2s; }
   .pair { container-type: inline-size; gap: 1px; padding: 2px 4px; }
   .pair .vote { flex: 0 1 34px; min-width: 0; height: auto; aspect-ratio: 1; --mdc-icon-size: min(24px, 36cqw); }
+  /* The icon of the meal is less prominent than a vote */
+  .vote.empty { --mdc-icon-size: 19.2px; }
+  .pair .vote.empty { --mdc-icon-size: min(19.2px, 28.8cqw); }
   .pair .gap { flex: 0 1 34px; min-width: 0; aspect-ratio: 1; }
   .vote:active { background: var(--primary-color); }
   .vote:disabled { opacity: 0.5; cursor: not-allowed; background: var(--secondary-background-color); }
@@ -103,16 +108,21 @@ class MealAttendanceGrid extends HTMLElement {
           name: 'calendars',
           selector: { entity: { multiple: true, filter: { domain: 'calendar' } } },
         },
+        {
+          name: 'days',
+          selector: { number: { min: 1, max: MAX_DAYS, step: 1, mode: 'box' } },
+        },
         { name: 'cycle', selector: { text: {} } },
       ],
       assertConfig: (config) => {
         resolveMeals(config.meals);
         checkCalendars(config.calendars);
+        resolveDays(config.days);
         checkCycle(config.cycle);
       },
       computeLabel: (schema) => t(language, schema.name),
       computeHelper: (schema) =>
-        ['calendars', 'cycle'].includes(schema.name)
+        ['calendars', 'days', 'cycle'].includes(schema.name)
           ? t(language, `${schema.name}_help`)
           : undefined,
     };
@@ -123,6 +133,7 @@ class MealAttendanceGrid extends HTMLElement {
     checkCalendars(config.calendars);
     checkCycle(config.cycle);
     this._calendars = config.calendars ?? [];
+    this._days = resolveDays(config.days);
     this._cycle = config.cycle;
     this._update();
   }
@@ -146,7 +157,7 @@ class MealAttendanceGrid extends HTMLElement {
   }
 
   getCardSize() {
-    return 10;
+    return (this._days ?? MAX_DAYS) + 3;
   }
 
   getGridOptions() {
@@ -207,7 +218,7 @@ class MealAttendanceGrid extends HTMLElement {
     if (this._data) {
       if (this.isConnected) this._followCalendars();
       const calendar = this._calendar.result;
-      const days = this._data.dates.map((date) => {
+      const days = this._data.dates.slice(0, this._days).map((date) => {
         const votes = this._dayVotes(date);
         const open = this._open.has(date);
         return { date, votes, open, ...rowsForDay(date, this._meals, votes, open, this._tapped.get(date), calendar) };
@@ -350,6 +361,7 @@ class MealAttendanceGrid extends HTMLElement {
         for (const person of this._data.people) {
           const button = this._votes.get(`${date}|${meal}|${person.id}`);
           const type = types.get(votes[meal][person.id]);
+          button.classList.toggle('empty', !type);
           button.disabled = !this._available || !person.editable;
           button.style.color = type?.color ?? '';
           button.firstChild.setAttribute('icon', type?.icon ?? MEAL_ICONS[meal]);

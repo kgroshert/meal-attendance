@@ -78,6 +78,12 @@ You can choose several calendars. Every entry counts, whatever its name or time,
 
 If a calendar can't be read, the card shows the meal every day until it can.
 
+### Fewer days
+
+`days` sets how many days the card shows, starting today, for example `days: 5`. It can be 1 to 7, and the default is 7. This only affects this card. Votes for later days stay stored, and [filling in empty votes](#filling-in-empty-votes) has its own number of days.
+
+### Order of votes
+
 `cycle` changes the votes and their order when tapping, for example `cycle: yn` for only yes and no. The default is `ynmpleh`, which is all votes in the order of the table above.
 
 ## Settings

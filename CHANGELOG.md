@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New card setting for the number of days to show, from 1 to 7.
+- The grey meal icons in empty votes are 20% smaller.
+
 ## 0.1.0-beta.6 (2026-12-31)
 
 - Meals can be shown only on weekends, on days with a calendar entry, or both. With a holiday calendar, breakfast appears on weekends and holidays, for example.
