@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.6 (2026-12-31)
+
+- Meals can be shown only on weekends, on days with a calendar entry, or both. With a holiday calendar, breakfast appears on weekends and holidays, for example.
+- Empty votes show the icon of their meal. The icons below the date are gone.
+- Cards with two meals no longer have a `+` next to the date.
+- "No" doesn't make a hidden meal appear anymore, because it can be filled in automatically.
+
 ## 0.1.0-beta.5 (2026-12-30)
 
 - New optional settings to fill in empty votes when a day gets close, for example with "no" five days ahead. Off by default.

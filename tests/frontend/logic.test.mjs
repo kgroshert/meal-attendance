@@ -4,8 +4,10 @@ import { test } from 'node:test';
 import { TEXTS, t } from '../../custom_components/meal_attendance/frontend/i18n.js';
 import {
   VoteQueue,
+  checkCalendars,
   checkCycle,
   columnNames,
+  eventDays,
   fitsInOneRow,
   nextVote,
   resolveCycle,
@@ -223,17 +225,103 @@ test('two meals share a row every day', () => {
   assert.equal(fitsInOneRow({ ...two, breakfast: 'show' }), false);
   assert.equal(fitsInOneRow({ ...two, breakfast: 'hide' }), false);
   assert.equal(fitsInOneRow(auto), false);
+  assert.equal(fitsInOneRow({ ...two, breakfast: 'weekends' }), true);
+  assert.equal(fitsInOneRow({ ...two, breakfast: 'weekends_calendar' }), true);
 });
 
-test('two meals are always both there and can be split and joined', () => {
+test('two meals share a row and need no plus', () => {
   const settings = resolveMeals();
   for (const day of [THURSDAY, SATURDAY]) {
-    for (const votes of [{}, { breakfast: { a: 'y' } }]) {
-      for (const expanded of [false, true]) {
-        const result = rowsForDay(day, settings, votes, expanded);
-        assert.deepEqual(meals(result), ['breakfast', 'dinner']);
-        assert.equal(result.canExpand, true);
-      }
+    for (const expanded of [false, true]) {
+      const result = rowsForDay(day, settings, {}, expanded);
+      assert.deepEqual(meals(result), ['breakfast', 'dinner']);
+      assert.equal(result.canExpand, false);
     }
   }
+});
+
+const FRIDAY = '2027-01-01';
+const holidays = { days: new Set([FRIDAY]), readable: true };
+const shows = (mode, day, calendar = holidays, votes = {}, tapped = undefined) => {
+  const settings = { breakfast: mode, lunch: 'hide', dinner: 'show' };
+  const result = rowsForDay(day, settings, votes, false, tapped, calendar);
+  assert.equal(result.canExpand, false);
+  assert.equal(meals(result).includes('dinner'), true);
+  return meals(result).includes('breakfast');
+};
+
+test('meals on weekends, calendar days or both', () => {
+  const days = [THURSDAY, FRIDAY, SATURDAY];
+  const shown = (mode) => days.map((day) => shows(mode, day));
+  assert.deepEqual(shown('weekends'), [false, false, true]);
+  assert.deepEqual(shown('calendar'), [false, true, false]);
+  assert.deepEqual(shown('weekends_calendar'), [false, true, true]);
+});
+
+test('without a calendar, no day is a calendar day', () => {
+  const none = { days: new Set(), readable: true };
+  assert.equal(shows('calendar', FRIDAY, none), false);
+  assert.equal(shows('weekends_calendar', SATURDAY, none), true);
+});
+
+test('an unreadable calendar shows the meal', () => {
+  const broken = { days: new Set(), readable: false };
+  assert.equal(shows('calendar', THURSDAY, broken), true);
+  assert.equal(shows('weekends_calendar', THURSDAY, broken), true);
+  assert.equal(shows('weekends', THURSDAY, broken), false);
+});
+
+test('any vote but no shows a meal', () => {
+  const vote = (code) => ({ breakfast: { a: code } });
+  assert.equal(shows('weekends', THURSDAY, holidays, vote('n')), false);
+  assert.equal(shows('weekends', THURSDAY, holidays, vote('y')), true);
+  assert.deepEqual(meals(rowsForDay(THURSDAY, auto, vote('n'), false)), ['dinner']);
+  // Stays while someone taps through the votes
+  const tapped = new Set(['breakfast']);
+  assert.equal(shows('weekends', THURSDAY, holidays, vote('n'), tapped), true);
+});
+
+test('three meals without auto have no plus', () => {
+  const settings = { breakfast: 'weekends', lunch: 'calendar', dinner: 'show' };
+  const rows = (day) => {
+    const result = rowsForDay(day, settings, {}, false, undefined, holidays);
+    assert.equal(result.canExpand, false);
+    return meals(result);
+  };
+  assert.deepEqual(rows(THURSDAY), ['dinner']);
+  assert.deepEqual(rows(FRIDAY), ['lunch', 'dinner']);
+  assert.deepEqual(rows(SATURDAY), ['breakfast', 'dinner']);
+});
+
+test('opening a day only shows auto meals', () => {
+  const settings = { breakfast: 'auto', lunch: 'weekends', dinner: 'show' };
+  assert.deepEqual(meals(rowsForDay(THURSDAY, settings, {}, true)), ['breakfast', 'dinner']);
+});
+
+test('calendars setting', () => {
+  checkCalendars(undefined);
+  checkCalendars(['calendar.holidays']);
+  assert.throws(() => checkCalendars('calendar.holidays'), /list/);
+  assert.throws(() => checkCalendars(['sensor.a']), /calendar/);
+});
+
+test('days of calendar entries', () => {
+  const week = ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
+  const days = (start, end) => [...eventDays([{ start, end }], week, 'Europe/Berlin')];
+  // The end of an entry is not part of it
+  assert.deepEqual(days('2027-01-01', '2027-01-02'), ['2027-01-01']);
+  assert.deepEqual(days('2026-12-23', '2027-01-03'), week.slice(0, 3));
+  assert.deepEqual(days('2027-01-01T10:00:00+01:00', '2027-01-01T11:00:00+01:00'), [
+    '2027-01-01',
+  ]);
+  assert.deepEqual(days('2027-01-01T20:00:00+01:00', '2027-01-02T00:00:00+01:00'), [
+    '2027-01-01',
+  ]);
+  // Another time zone: already January 2 in Berlin
+  assert.deepEqual(days('2027-01-01T23:30:00+00:00', '2027-01-01T23:45:00+00:00'), [
+    '2027-01-02',
+  ]);
+  assert.deepEqual(days('2027-01-01T10:00:00+01:00', '2027-01-01T10:00:00+01:00'), [
+    '2027-01-01',
+  ]);
 });
