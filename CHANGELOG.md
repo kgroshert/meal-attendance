@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.6 (2026-12-31)
 
 - Meals can be shown only on weekends, on days with a calendar entry, or both. With a holiday calendar, breakfast appears on weekends and holidays, for example.
 - Empty votes show the icon of their meal. The icons below the date are gone.
