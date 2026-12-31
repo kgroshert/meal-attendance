@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.7 (2026-12-31)
 
 - Votes are possible for 14 days instead of seven.
 - New card setting for the number of days to show, from 1 to 14. The default stays 7.
